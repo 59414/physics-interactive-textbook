@@ -190,11 +190,12 @@
       ctx.fillText("原图复刻 · 图5.3-2 研究平抛运动的竖直分运动", 14, 18);
 
       // ---- 几何布局 ----
-      var xA0 = w * 0.34;                     // A 球释放点（金属片右侧）
-      var xB0 = xA0 - w * 0.105;              // B 球释放点（同高度，左侧）
-      var releaseY = h * 0.16;                // 释放点屏幕 y
-      var groundY = h * 0.84;                 // 地面屏幕 y
       var ballR = clamp(h * 0.019, 7, 19) * p.ballSize;
+      var xA0 = w * 0.34;                     // A 球释放点（金属片右侧）
+      // 原图：两球同高、紧挨在支架台面上，球心间距约 1.5 个球直径（B 左、A 右）。
+      var xB0 = xA0 - ballR * 3.0;
+      var releaseY = h * 0.21;                // 释放点屏幕 y（下移，给小锤与打击箭头留出空间）
+      var groundY = h * 0.84;                 // 地面屏幕 y
       // 每米像素：保证竖直高度装得下，水平射程不出界（极端参数才由水平约束主导缩放）
       var ppm = Math.min((groundY - releaseY) / p.height, (w * 0.93 - xA0) / Math.max(s.R, 0.35));
       var yA = releaseY + s.y * ppm;
@@ -217,33 +218,74 @@
         ctx.restore();
       });
 
-      // ---- 支架 + 弹性金属片 + 小锤 ----
-      line(ctx, xB0 - ballR * 2.2, groundY, xB0 - ballR * 2.2, releaseY + ballR * 1.4, "#b08a5a", 5);
-      line(ctx, xB0 - ballR * 2.2, releaseY + ballR * 1.4, xA0 + ballR * 0.6, releaseY + ballR * 1.4, "#b08a5a", 5);
-      // 弹性金属片（铜色）
-      ctx.fillStyle = "#c98b3f";
-      roundRect(ctx, xA0 - ballR * 1.2, releaseY - ballR * 0.4, ballR * 0.42, ballR * 2.6, 3);
+      // ---- 支架 + 弹性金属片 + 小锤（按课本原图形状与配色重绘）----
+      var standX = xB0 - ballR * 2.5;                     // 支架立柱 x
+      var plateX = (xB0 + xA0) / 2;                       // 弹性金属片 x（原图：夹在 B、A 两球之间）
+      var plateTop = releaseY - ballR * 4.6;              // 金属片顶端
+      var plateBot = releaseY + ballR * 0.2;              // 金属片底端
+      // L 形棕色支架（原图：短竖梁在 A 球右侧，横梁在球下方构成实验台，不延伸到地面）
+      var deckY = releaseY + ballR * 1.05;            // 台面贴球底部（原图两球坐在台面上）
+      ctx.fillStyle = "#b07c46";
+      ctx.fillRect(xA0 + ballR * 1.3, releaseY - ballR * 2.2, ballR * 0.85, deckY - releaseY + ballR * 2.2);
+      ctx.fillRect(standX - ballR * 0.4, deckY, (xA0 - standX) + ballR * 2.6, ballR * 0.9);
+      // 弹性金属片：细长橙黄色竖条，顶部圆角，带高光（原图形状）
+      ctx.save();
+      ctx.fillStyle = "#d98c2b";
+      roundRect(ctx, plateX - ballR * 0.28, plateTop, ballR * 0.56, plateBot - plateTop, ballR * 0.28);
       ctx.fill();
-      ctx.strokeStyle = "#a86f2a";
+      ctx.strokeStyle = "#a86a1f";
       ctx.lineWidth = 1;
       ctx.stroke();
-      // 小锤敲击摆动（每周期开头敲下）
-      var swing = s.te < 0.3 ? 1 - s.te / 0.3 : 1;
-      var hx = xA0 - ballR * (2.6 - 0.9 * swing);
-      var hy = releaseY - ballR * (2.9 - 1.7 * swing);
-      ctx.save();
-      ctx.translate(hx, hy);
-      ctx.rotate(-0.5 + 0.5 * swing);
-      ctx.fillStyle = "#8c6b45";
-      roundRect(ctx, -ballR * 0.9, -ballR * 0.55, ballR * 1.8, ballR * 1.1, 4);
+      ctx.fillStyle = "rgba(255,255,255,0.38)";
+      ctx.fillRect(plateX - ballR * 0.17, plateTop + ballR * 0.4, ballR * 0.1, (plateBot - plateTop) - ballR * 0.8);
+      ctx.restore();
+      // 原图中金属片右侧的橙色固定夹
+      ctx.fillStyle = "#c17c34";
+      roundRect(ctx, plateX + ballR * 0.6, plateTop + ballR * 0.2, ballR * 0.45, ballR * 1.5, 2);
       ctx.fill();
-      ctx.strokeStyle = "#6f5334";
+      // 打击方向弧形箭头（原图左上弯 arrow，指向金属片）
+      ctx.save();
+      ctx.strokeStyle = "#2b2b2b";
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(plateX - ballR * 4.4, plateTop - ballR * 2.9);
+      ctx.quadraticCurveTo(plateX - ballR * 3.7, plateTop + ballR * 0.7, plateX - ballR * 0.9, plateTop + ballR * 0.25);
+      ctx.stroke();
+      var ax = plateX - ballR * 0.9, ay = plateTop + ballR * 0.25;
+      ctx.fillStyle = "#2b2b2b";
+      ctx.beginPath();
+      ctx.moveTo(ax, ay);
+      ctx.lineTo(ax - ballR * 0.8, ay - ballR * 0.45);
+      ctx.lineTo(ax - ballR * 0.66, ay + ballR * 0.2);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+      // 小锤：灰色锤头 + 蓝色高光 + 木柄，每周期开头摆下敲击金属片
+      var swing = s.te < 0.3 ? 1 - s.te / 0.3 : 1;        // 1=抬起，0=敲下
+      var pivotX = plateX - ballR * 3.1;
+      var pivotY = plateTop - ballR * 1.3;
+      ctx.save();
+      ctx.translate(pivotX, pivotY);
+      ctx.rotate(-0.6 * swing);
+      ctx.strokeStyle = "#8c6b45";
+      ctx.lineWidth = ballR * 0.3;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(-ballR * 1.8, ballR * 0.6);
+      ctx.lineTo(ballR * 0.15, 0);
+      ctx.stroke();
+      ctx.fillStyle = "#98a3ad";
+      roundRect(ctx, -ballR * 0.2, -ballR * 0.62, ballR * 2.0, ballR * 1.24, ballR * 0.3);
+      ctx.fill();
+      ctx.strokeStyle = "#6b7681";
       ctx.lineWidth = 1.2;
       ctx.stroke();
-      ctx.fillStyle = "#9a7a52";
-      ctx.fillRect(ballR * 0.7, -ballR * 0.15, ballR * 2.2, ballR * 0.3);
+      ctx.fillStyle = "#5b8fb5";
+      roundRect(ctx, ballR * 0.15, -ballR * 0.5, ballR * 0.5, ballR * 1.0, ballR * 0.2);
+      ctx.fill();
       ctx.restore();
-      tag(ctx, "小锤", xA0 - w * 0.16, releaseY - ballR * 3.4, "#8c6b45");
+      tag(ctx, "小锤", plateX - ballR * 4.5, plateTop - ballR * 2.6, "#6b7681");
+      tag(ctx, "弹性金属片", plateX + ballR * 1.3, plateTop + ballR * 1.1, "#a86a1f");
 
       // ---- 起点虚影（释放位置）----
       ball(ctx, xA0, releaseY, ballR, "rgba(16,127,128,0.5)", null, true);
@@ -277,12 +319,12 @@
       path(ptsB, "#c1443a", 3, null, idx);                     // B 已走
 
       // ---- 同一高度连线（强调竖直同步）----
-      line(ctx, xB + ballR * 1.3, yB, xA - ballR * 1.3, yA, "rgba(110,120,116,0.55)", 1.4, [5, 5]);
+      line(ctx, xB + ballR * 1.1, yB, xA - ballR * 1.1, yA, "rgba(110,120,116,0.55)", 1.4, [5, 5]);
       ctx.font = "11px " + FONT;
       ctx.fillStyle = "#6b7873";
       ctx.textAlign = "center";
-      ctx.textBaseline = "bottom";
-      ctx.fillText("同一高度 y=" + fix(s.y) + "m", (xB + xA) / 2, yA - 7);
+      ctx.textBaseline = "top";
+      ctx.fillText("同一高度 y=" + fix(s.y) + "m", (xB + xA) / 2, deckY + ballR * 1.2);
 
       // ---- 速度矢量（A：vx / vy / v；B：vB）----
       if (!s.landed) {
