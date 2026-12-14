@@ -57,6 +57,9 @@
     if (parts[0] === "chapter" && parts[1] && parts[2] !== undefined) {
       return { view: "chapter", bookId: parts[1], chapterIndex: Number(parts[2]) };
     }
+    if (parts[0] === "ebook" && parts[1] && parts[2] !== undefined && parts[3] !== undefined) {
+      return { view: "ebook", bookId: parts[1], chapterIndex: Number(parts[2]), sectionIndex: Number(parts[3]) };
+    }
     return { view: "home" };
   }
 
@@ -153,11 +156,17 @@
           '<span class="demo-info"><strong>' + demo.title + "</strong><small>点击图示 / 实验，打开可调参数的 HTML 动画</small></span>" +
           '<span class="play-mark">▶</span>' +
         "</button></div>" : "";
+      var ebookBtn = tp.pdf ?
+        '<div class="demo-strip"><button class="demo-card ebook-card" data-ebook="' + i + '" type="button">' +
+          '<span class="demo-thumb">页</span>' +
+          '<span class="demo-info"><strong>查看教材原书页面</strong><small>PDF 第 ' + tp.pdf.start + "—" + tp.pdf.end + " 页 · 点图中标记打开动画</small></span>" +
+          '<span class="play-mark">↗</span>' +
+        "</button></div>" : "";
       return '<section class="topic-block" id="topic-' + i + '">' +
         "<h3>" + tp.title + "</h3>" +
         "<p>" + tp.text + "</p>" +
         (tp.formula ? '<div class="formula-line">' + tp.formula + "</div>" : "") +
-        card +
+        card + ebookBtn +
         "</section>";
     }).join("");
 
@@ -191,6 +200,87 @@
     app.querySelectorAll("[data-demo]").forEach(function (btn) {
       btn.addEventListener("click", function () { openLab(btn.dataset.demo, btn.dataset.label); });
     });
+    app.querySelectorAll("[data-ebook]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        go("#/ebook/" + book.id + "/" + idx + "/" + btn.dataset.ebook);
+      });
+    });
+  }
+
+  function renderEbook(book, ci, si) {
+    var data = window.EBOOK_CHAPTERS;
+    var chapterData = data[ci];
+    var section = chapterData && chapterData.sections[si];
+    if (!section) { go("#/book/" + book.id); return; }
+
+    var spots = section.spots || [];
+    var pages = [];
+    for (var p = section.start; p <= section.end; p++) pages.push(p);
+    var current = section.start;
+
+    var sectionTabs = chapterData.sections.map(function (s, i) {
+      return '<button class="section-tab' + (i === si ? " active" : "") + '" data-section="' + i + '" type="button">' + s.title + "</button>";
+    }).join("");
+
+    app.innerHTML =
+      '<div class="breadcrumb"><button data-home="1" type="button">书架</button><span>/</span>' +
+        '<button data-book-link="1" type="button">' + book.name + "</button><span>/</span>" +
+        '<button data-chapter-link="1" type="button">' + chapterData.title + "</button><span>/</span><span>" + section.title + "</span></div>" +
+      '<div class="ebook-head"><div><span class="eyebrow">教材原页 · PDF 第 ' + section.start + "—" + section.end + ' 页</span><h1>' + section.title + "</h1>" +
+      '<p>' + section.text + "</p></div></div>" +
+      '<div class="section-tabs">' + sectionTabs + "</div>" +
+      '<div class="ebook-toolbar">' +
+        '<button class="tool-btn dark" id="prevSection" type="button">← 上一节</button>' +
+        '<button class="tool-btn dark" id="prevPage" type="button">← 上一页</button>' +
+        '<span class="page-indicator" id="pageIndicator"></span>' +
+        '<button class="tool-btn dark" id="nextPage" type="button">下一页 →</button>' +
+        '<button class="tool-btn dark" id="nextSection" type="button">下一节 →</button>' +
+      "</div>" +
+      '<div class="ebook-viewer"><div class="ebook-page" id="ebookPage"><img id="ebookImg" alt="教材原书页面" />' +
+        '<div class="hotspot-layer" id="hotspotLayer"></div></div></div>' +
+      '<div class="ebook-hints"><h3>本页可点击的图片与实验</h3><div class="hint-list" id="hintList"></div>' +
+        '<p class="ebook-note">原页图像取自你提供的 PDF 文件，仅在本机展示；点击页面上的蓝色标记即可打开对应 HTML 动画。</p></div>';
+
+    function paint() {
+      var img = document.getElementById("ebookImg");
+      img.src = "book-pages/page-" + String(current).padStart(3, "0") + ".png";
+      document.getElementById("pageIndicator").textContent = "PDF 第 " + current + " 页 / 共 " + pages.length + " 页";
+      var layer = document.getElementById("hotspotLayer");
+      var here = spots.filter(function (s) { return s.page === current; });
+      layer.innerHTML = here.map(function (s, i) {
+        return '<button class="hotspot" style="left:' + s.x + "%;top:" + s.y + "%;width:" + s.w + "%;height:" + s.h + '%" ' +
+          'data-spot="' + i + '" title="' + s.label + '" type="button"><span class="hotspot-dot">▶</span><span class="hotspot-label">' + s.label + "</span></button>";
+      }).join("");
+      layer.querySelectorAll("[data-spot]").forEach(function (btn) {
+        btn.addEventListener("click", function (e) {
+          e.stopPropagation();
+          var s = here[Number(btn.dataset.spot)];
+          openLab(s.demo, chapterData.title + " · " + s.label);
+        });
+      });
+      document.getElementById("hintList").innerHTML = here.length ?
+        here.map(function (s) {
+          return '<button class="hint-item" data-hint="' + s.demo + '" type="button"><span>▶</span>' +
+            '<span><strong>' + s.label + "</strong><small>打开可调参数动画：" + (window.DEMO_MAP[s.demo] ? window.DEMO_MAP[s.demo].title : s.demo) + "</small></span></button>";
+        }).join("") : '<p class="empty-hint">本页没有标记的图片或实验，可翻到其他页查看。</p>';
+      document.getElementById("hintList").querySelectorAll("[data-hint]").forEach(function (btn) {
+        btn.addEventListener("click", function () { openLab(btn.dataset.hint, chapterData.title + " · " + section.title); });
+      });
+      document.getElementById("prevPage").disabled = current <= section.start;
+      document.getElementById("nextPage").disabled = current >= section.end;
+    }
+
+    document.getElementById("prevPage").addEventListener("click", function () { if (current > section.start) { current--; paint(); } });
+    document.getElementById("nextPage").addEventListener("click", function () { if (current < section.end) { current++; paint(); } });
+    document.getElementById("prevSection").addEventListener("click", function () { if (si > 0) go("#/ebook/" + book.id + "/" + ci + "/" + (si - 1)); });
+    document.getElementById("nextSection").addEventListener("click", function () { if (si < chapterData.sections.length - 1) go("#/ebook/" + book.id + "/" + ci + "/" + (si + 1)); });
+    app.querySelectorAll("[data-section]").forEach(function (btn) {
+      btn.addEventListener("click", function () { go("#/ebook/" + book.id + "/" + ci + "/" + btn.dataset.section); });
+    });
+    app.querySelector("[data-home]").addEventListener("click", function () { go("#/"); });
+    app.querySelector("[data-book-link]").addEventListener("click", function () { go("#/book/" + book.id); });
+    app.querySelector("[data-chapter-link]").addEventListener("click", function () { go("#/chapter/" + book.id + "/" + ci); });
+    paint();
   }
 
   function renderHelp() {
@@ -223,6 +313,7 @@
     if (r.view === "help") renderHelp();
     else if (r.view === "book" && findBook(r.bookId)) renderBook(findBook(r.bookId));
     else if (r.view === "chapter" && findBook(r.bookId)) renderChapter(findBook(r.bookId), r.chapterIndex);
+    else if (r.view === "ebook" && findBook(r.bookId)) renderEbook(findBook(r.bookId), r.chapterIndex, r.sectionIndex);
     else renderHome();
     window.scrollTo({ top: 0, behavior: "instant" in document.documentElement.style ? "instant" : "auto" });
   }

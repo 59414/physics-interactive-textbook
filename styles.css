@@ -372,6 +372,115 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 .sheet-nav button:hover { border-color: var(--accent); color: var(--accent); }
 .sheet-nav small { display: block; color: var(--ink-soft); font-size: 11px; }
 
+/* ---------- 教材原页阅读器 ---------- */
+.ebook-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 20px;
+  padding-bottom: 18px;
+  border-bottom: 2px solid var(--ink);
+  margin-bottom: 16px;
+}
+.ebook-head h1 { font-family: var(--serif); font-size: 32px; margin: 6px 0 8px; }
+.ebook-head p { margin: 0; color: var(--ink-soft); max-width: 760px; font-size: 14px; }
+
+.section-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.section-tab {
+  border: 1px solid var(--line);
+  background: var(--sheet);
+  border-radius: 999px;
+  padding: 5px 14px;
+  font-size: 12px;
+  color: var(--ink-soft);
+}
+.section-tab:hover { border-color: var(--accent); color: var(--accent); }
+.section-tab.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+.ebook-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 14px;
+  flex-wrap: wrap;
+}
+.tool-btn.dark { background: var(--sheet); color: var(--ink); border-color: var(--line); }
+.tool-btn.dark:hover { border-color: var(--accent); color: var(--accent); }
+.tool-btn.dark:disabled { opacity: 0.4; cursor: not-allowed; }
+.page-indicator { font-family: Georgia, serif; font-size: 13px; color: var(--ink-soft); min-width: 150px; text-align: center; }
+
+.ebook-viewer { display: flex; justify-content: center; }
+.ebook-page {
+  position: relative;
+  width: min(78%, 860px);
+  aspect-ratio: 1241 / 1754;
+  background: #fff;
+  box-shadow: 0 18px 46px rgba(38, 45, 56, 0.18);
+  border: 1px solid var(--line);
+}
+.ebook-page img { width: 100%; height: 100%; display: block; user-select: none; pointer-events: none; }
+.hotspot-layer { position: absolute; inset: 0; }
+
+.hotspot {
+  position: absolute;
+  border: 2px dashed rgba(29, 92, 143, 0.85);
+  border-radius: 6px;
+  background: rgba(29, 92, 143, 0.08);
+  padding: 0;
+  transition: background 0.18s ease, transform 0.18s ease;
+}
+.hotspot:hover { background: rgba(29, 92, 143, 0.22); transform: scale(1.015); }
+.hotspot-dot {
+  position: absolute;
+  left: 4px; top: 4px;
+  width: 20px; height: 20px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: #fff;
+  font-size: 9px;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+}
+.hotspot-label {
+  position: absolute;
+  left: 28px; top: 4px;
+  max-width: calc(100% - 34px);
+  background: rgba(16, 26, 36, 0.86);
+  color: #fff;
+  font-size: 11px;
+  line-height: 1.35;
+  padding: 3px 7px;
+  border-radius: 4px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.hotspot:hover .hotspot-label { z-index: 2; white-space: normal; max-width: 220px; }
+
+.ebook-hints { max-width: 860px; margin: 22px auto 0; }
+.ebook-hints h3 { font-family: var(--serif); font-size: 18px; margin: 0 0 12px; }
+.hint-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; }
+.hint-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--sheet);
+  padding: 10px 12px;
+  text-align: left;
+  color: inherit;
+}
+.hint-item:hover { border-color: var(--accent); box-shadow: 0 6px 14px rgba(29, 92, 143, 0.1); }
+.hint-item > span:first-child { color: var(--accent); font-size: 16px; }
+.hint-item strong { display: block; font-size: 13px; }
+.hint-item small { display: block; color: var(--ink-soft); font-size: 11px; }
+.empty-hint { color: var(--ink-soft); font-size: 13px; }
+.ebook-note { font-size: 12px; color: var(--ink-soft); margin-top: 14px; }
+.ebook-card { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
+
 /* ---------- 动画弹层 ---------- */
 .modal-root { position: fixed; inset: 0; z-index: 100; display: grid; place-items: start center; overflow-y: auto; padding: 4vh 0 40px; }
 .modal-root[hidden], .toast[hidden] { display: none; }
