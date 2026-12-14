@@ -1,0 +1,368 @@
+(function () {
+  "use strict";
+
+  var BOOKS = window.TEXTBOOKS;
+  var STATS = window.TEXTBOOK_STATS;
+  var DEMO_MAP = window.DEMO_MAP;
+
+  var app = document.getElementById("app");
+  var headerNav = document.getElementById("headerNav");
+  var footerStat = document.getElementById("footerStat");
+  var modal = document.getElementById("labModal");
+  var canvas = document.getElementById("labCanvas");
+  var ctx = canvas.getContext("2d");
+  var stage = document.getElementById("labStage");
+  var paramList = document.getElementById("paramList");
+  var metricList = document.getElementById("metricList");
+  var toastEl = document.getElementById("toast");
+
+  var state = {
+    bookId: null,
+    chapterIndex: null,
+    demoId: null,
+    params: {},
+    t: 0,
+    playing: true,
+    speed: 1,
+    lastTs: 0,
+    lastMetricUpdate: 0,
+    raf: 0,
+    toastTimer: 0
+  };
+
+  function findBook(id) {
+    for (var i = 0; i < BOOKS.length; i++) if (BOOKS[i].id === id) return BOOKS[i];
+    return null;
+  }
+
+  function fmt(v) {
+    if (typeof v !== "number" || !isFinite(v)) return String(v);
+    if (Math.abs(v) >= 100000 || (Math.abs(v) < 0.001 && v !== 0)) return v.toExponential(2);
+    return String(Number(v.toPrecision(4)));
+  }
+
+  function toast(msg) {
+    toastEl.textContent = msg;
+    toastEl.hidden = false;
+    clearTimeout(state.toastTimer);
+    state.toastTimer = setTimeout(function () { toastEl.hidden = true; }, 2200);
+  }
+
+  /* ---------- 路由 ---------- */
+  function parseHash() {
+    var raw = location.hash.replace(/^#\/?/, "");
+    var parts = raw.split("/").filter(Boolean);
+    if (parts[0] === "help") return { view: "help" };
+    if (parts[0] === "book" && parts[1]) return { view: "book", bookId: parts[1] };
+    if (parts[0] === "chapter" && parts[1] && parts[2] !== undefined) {
+      return { view: "chapter", bookId: parts[1], chapterIndex: Number(parts[2]) };
+    }
+    return { view: "home" };
+  }
+
+  function go(hash) {
+    if (location.hash === hash) render();
+    else location.hash = hash;
+  }
+
+  /* ---------- 页面渲染 ---------- */
+  function renderHeaderNav() {
+    headerNav.innerHTML = BOOKS.map(function (b) {
+      return '<button class="nav-pill" data-book="' + b.id + '" type="button">' + b.name.replace(" 第", "第") + "</button>";
+    }).join("") + '<button class="nav-pill" data-help="1" type="button">使用说明</button>';
+
+    headerNav.querySelectorAll("[data-book]").forEach(function (btn) {
+      btn.addEventListener("click", function () { go("#/book/" + btn.dataset.book); });
+    });
+    headerNav.querySelector("[data-help]").addEventListener("click", function () { go("#/help"); });
+  }
+
+  function syncNav(route) {
+    headerNav.querySelectorAll("[data-book]").forEach(function (btn) {
+      btn.classList.toggle("active", route.bookId === btn.dataset.book);
+    });
+    headerNav.querySelector("[data-help]").classList.toggle("active", route.view === "help");
+  }
+
+  function renderHome() {
+    app.innerHTML =
+      '<div class="page-head">' +
+        '<span class="eyebrow">Interactive Physics Textbook</span>' +
+        '<h1>把物理课本，翻成可以动手的实验</h1>' +
+        '<p>六本人教版高中物理教材，按章节定位到书面知识内容。点击内容中的图示或实验卡片，即可打开占页面 80% 的交互动画，并在下方调节参数与读取实时物理量。</p>' +
+      '</div>' +
+      '<div class="book-grid">' +
+        BOOKS.map(function (b) {
+          var demoCount = b.chapters.reduce(function (s, c) {
+            return s + c.topics.reduce(function (t, tp) { return t + (tp.demo ? 1 : 0); }, 0);
+          }, 0);
+          return '<button class="book-card" style="--book-accent:' + b.accent + '" data-book="' + b.id + '" type="button">' +
+            '<div class="book-cover-symbol">' + b.symbol + "</div>" +
+            "<h2>" + b.name + "</h2>" +
+            '<p class="sub">' + b.sub + "</p>" +
+            '<div class="book-meta"><span>' + b.chapters.length + " 章 · " + demoCount + " 个交互实验</span><span class=\"go\">翻开 →</span></div>" +
+            "</button>";
+        }).join("") +
+      "</div>";
+    app.querySelectorAll("[data-book]").forEach(function (btn) {
+      btn.addEventListener("click", function () { go("#/book/" + btn.dataset.book); });
+    });
+  }
+
+  function renderBook(book) {
+    app.innerHTML =
+      '<div class="breadcrumb"><button data-home="1" type="button">书架</button><span>/</span><span>' + book.name + "</span></div>" +
+      '<div class="chapter-head"><div><span class="eyebrow">' + book.sub + '</span><h1>' + book.name + " · 章节目录</h1>" +
+      "<p>点击任一章节，进入对应的书面内容页；内容中的图示与实验均可打开交互动画。</p></div>" +
+      '<div class="chapter-count">' + book.chapters.length + "</div></div>" +
+      '<div class="chapter-grid">' +
+        book.chapters.map(function (c, i) {
+          var demos = [];
+          c.topics.forEach(function (tp) {
+            var d = DEMO_MAP[tp.demo];
+            if (d && demos.indexOf(d.title) < 0) demos.push(d.title);
+          });
+          return '<button class="chapter-card" style="--chapter-accent:' + book.accent + '" data-chapter="' + i + '" type="button">' +
+            '<span class="no">' + c.no + "　第 " + (i + 1) + " 章</span>" +
+            "<h3>" + c.title + "</h3>" +
+            '<p class="lead">' + c.lead + "</p>" +
+            '<div class="tags">' + demos.slice(0, 3).map(function (d) { return '<span class="tag">' + d + "</span>"; }).join("") + "</div>" +
+            "</button>";
+        }).join("") +
+      "</div>";
+    app.querySelector("[data-home]").addEventListener("click", function () { go("#/"); });
+    app.querySelectorAll("[data-chapter]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        go("#/chapter/" + book.id + "/" + btn.dataset.chapter);
+      });
+    });
+  }
+
+  function renderChapter(book, idx) {
+    var chapter = book.chapters[idx];
+    if (!chapter) { renderHome(); return; }
+    var toc = chapter.topics.map(function (tp, i) {
+      return '<a href="#topic-' + i + '">' + (i + 1) + "　" + tp.title + "</a>";
+    }).join("");
+
+    var topics = chapter.topics.map(function (tp, i) {
+      var demo = DEMO_MAP[tp.demo];
+      var card = demo ?
+        '<div class="demo-strip"><button class="demo-card" data-demo="' + demo.id + '" data-label="' + chapter.no + " · " + tp.title + '" type="button">' +
+          '<span class="demo-thumb">' + demo.icon + "</span>" +
+          '<span class="demo-info"><strong>' + demo.title + "</strong><small>点击图示 / 实验，打开可调参数的 HTML 动画</small></span>" +
+          '<span class="play-mark">▶</span>' +
+        "</button></div>" : "";
+      return '<section class="topic-block" id="topic-' + i + '">' +
+        "<h3>" + tp.title + "</h3>" +
+        "<p>" + tp.text + "</p>" +
+        (tp.formula ? '<div class="formula-line">' + tp.formula + "</div>" : "") +
+        card +
+        "</section>";
+    }).join("");
+
+    var prev = idx > 0 ?
+      '<button data-nav="' + (idx - 1) + '" type="button"><small>上一章</small>' + book.chapters[idx - 1].title + "</button>" : "<span></span>";
+    var next = idx < book.chapters.length - 1 ?
+      '<button data-nav="' + (idx + 1) + '" type="button"><small>下一章</small>' + book.chapters[idx + 1].title + "</button>" : "<span></span>";
+
+    app.innerHTML =
+      '<div class="breadcrumb"><button data-home="1" type="button">书架</button><span>/</span>' +
+        '<button data-book-link="1" type="button">' + book.name + "</button><span>/</span><span>" + chapter.title + "</span></div>" +
+      '<div class="lesson-layout">' +
+        '<aside class="lesson-toc"><h4>本节目录</h4>' + toc +
+          '<h4 style="margin-top:20px">教材信息</h4><p style="font-size:12px;color:var(--ink-soft);margin:0">' +
+          book.name + "<br>" + chapter.no + "<br>共 " + chapter.topics.length + " 个知识模块</p></aside>" +
+        '<article class="textbook-sheet">' +
+          '<div class="sheet-kicker">' + book.name + "　" + chapter.no + "</div>" +
+          '<h1 class="sheet-title">' + chapter.title + "</h1>" +
+          '<p class="sheet-lead">' + chapter.lead + "</p>" +
+          topics +
+          '<div class="sheet-note">说明：以上为依据教材知识体系整理的知识梳理页（非教材原页扫描），用于快速定位章节内容；图示与实验为原创可交互教学动画。</div>' +
+          '<div class="sheet-nav">' + prev + next + "</div>" +
+        "</article>" +
+      "</div>";
+
+    app.querySelector("[data-home]").addEventListener("click", function () { go("#/"); });
+    app.querySelector("[data-book-link]").addEventListener("click", function () { go("#/book/" + book.id); });
+    app.querySelectorAll("[data-nav]").forEach(function (btn) {
+      btn.addEventListener("click", function () { go("#/chapter/" + book.id + "/" + btn.dataset.nav); });
+    });
+    app.querySelectorAll("[data-demo]").forEach(function (btn) {
+      btn.addEventListener("click", function () { openLab(btn.dataset.demo, btn.dataset.label); });
+    });
+  }
+
+  function renderHelp() {
+    app.innerHTML =
+      '<div class="help-panel">' +
+        '<span class="eyebrow">How to use</span><h1>使用说明</h1>' +
+        "<ol>" +
+          "<li>从书架选择一本教材，进入该书的章节目录。</li>" +
+          "<li>点击章节，进入按教材章节体系整理的书面内容页。</li>" +
+          "<li>点击内容中的图示或实验卡片，打开交互动画；动画区域占页面约 80%。</li>" +
+          "<li>在动画下方的“物理量在线调节台”中拖动滑块或直接输入数值，动画与读数实时联动。</li>" +
+          "<li>动画支持播放 / 暂停、重置、调速与全屏。</li>" +
+        "</ol>" +
+        "<h3>快捷键</h3><ul>" +
+          "<li><kbd>Space</kbd> 播放 / 暂停（动画打开时）</li>" +
+          "<li><kbd>R</kbd> 重置动画时间</li>" +
+          "<li><kbd>Esc</kbd> 关闭动画窗口</li>" +
+        "</ul>" +
+        "<p style=\"color:var(--ink-soft);font-size:13px\">内容说明：章节文本为原创知识梳理，不复制教材原页；涉及公式与实验结论均对应人教版高中物理教材的知识体系。</p>" +
+        '<button class="tool-btn" id="helpBack" type="button" style="background:var(--accent);border-color:var(--accent)">返回书架</button>' +
+      "</div>";
+    document.getElementById("helpBack").addEventListener("click", function () { go("#/"); });
+  }
+
+  function render() {
+    var r = parseHash();
+    state.bookId = r.bookId || null;
+    state.chapterIndex = r.chapterIndex === undefined ? null : r.chapterIndex;
+    syncNav(r);
+    if (r.view === "help") renderHelp();
+    else if (r.view === "book" && findBook(r.bookId)) renderBook(findBook(r.bookId));
+    else if (r.view === "chapter" && findBook(r.bookId)) renderChapter(findBook(r.bookId), r.chapterIndex);
+    else renderHome();
+    window.scrollTo({ top: 0, behavior: "instant" in document.documentElement.style ? "instant" : "auto" });
+  }
+
+  /* ---------- 动画实验窗口 ---------- */
+  function resizeCanvas() {
+    var rect = stage.getBoundingClientRect();
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.max(1, Math.round(rect.width * dpr));
+    canvas.height = Math.max(1, Math.round(rect.height * dpr));
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  function renderParams(demo) {
+    paramList.innerHTML = demo.params.map(function (p) {
+      var val = state.params[p.key];
+      return '<div class="param-row" data-param="' + p.key + '">' +
+        "<label>" + p.label + "</label>" +
+        '<input type="range" min="' + p.min + '" max="' + p.max + '" step="' + p.step + '" value="' + val + '" data-role="range" />' +
+        '<span><input class="param-input" type="number" min="' + p.min + '" max="' + p.max + '" step="' + p.step + '" value="' + val + '" data-role="number" /> ' +
+        '<span class="unit">' + p.unit + "</span></span>" +
+        "</div>";
+    }).join("");
+
+    paramList.querySelectorAll("[data-param]").forEach(function (row) {
+      var key = row.dataset.param;
+      var range = row.querySelector('[data-role="range"]');
+      var number = row.querySelector('[data-role="number"]');
+      function set(v) {
+        var spec = null;
+        DEMO_MAP[state.demoId].params.forEach(function (p) { if (p.key === key) spec = p; });
+        v = Number(v);
+        if (!isFinite(v)) v = spec.value;
+        v = Math.max(spec.min, Math.min(spec.max, v));
+        state.params[key] = v;
+        range.value = v;
+        number.value = v;
+      }
+      range.addEventListener("input", function () { set(range.value); });
+      number.addEventListener("change", function () { set(number.value); });
+    });
+  }
+
+  function updateMetrics(demo) {
+    var list = demo.metrics(state.params, state.t);
+    metricList.innerHTML = list.map(function (m) {
+      return '<div class="metric"><div class="m-label">' + m.label + '</div><div class="m-value">' +
+        fmt(m.value) + (m.unit ? "<small>" + m.unit + "</small>" : "") + "</div></div>";
+    }).join("");
+  }
+
+  function loop(ts) {
+    if (!state.demoId) return;
+    if (!state.lastTs) state.lastTs = ts;
+    var dt = Math.min(0.05, (ts - state.lastTs) / 1000);
+    state.lastTs = ts;
+    if (state.playing) state.t += dt * state.speed;
+    var demo = DEMO_MAP[state.demoId];
+    var rect = stage.getBoundingClientRect();
+    demo.draw(ctx, rect.width, rect.height, state.params, state.t);
+    if (ts - state.lastMetricUpdate > 90) {
+      updateMetrics(demo);
+      state.lastMetricUpdate = ts;
+    }
+    state.raf = requestAnimationFrame(loop);
+  }
+
+  function openLab(demoId, label) {
+    var demo = DEMO_MAP[demoId];
+    if (!demo) { toast("该实验动画尚未接入"); return; }
+    state.demoId = demoId;
+    state.params = {};
+    demo.params.forEach(function (p) { state.params[p.key] = p.value; });
+    state.t = 0;
+    state.playing = true;
+    state.lastTs = 0;
+    document.getElementById("labTitle").textContent = demo.title;
+    document.getElementById("labDesc").textContent = demo.desc;
+    document.getElementById("labChapter").textContent = label || "交互实验";
+    document.getElementById("formulaBox").textContent = demo.formula;
+    document.getElementById("stageOverlay").innerHTML = "<b>" + demo.title + "</b>拖动下方滑块，观察物理量如何改变运动过程";
+    document.getElementById("playBtn").textContent = "⏸ 暂停";
+    renderParams(demo);
+    updateMetrics(demo);
+    modal.hidden = false;
+    document.body.style.overflow = "hidden";
+    requestAnimationFrame(function () {
+      resizeCanvas();
+      cancelAnimationFrame(state.raf);
+      state.raf = requestAnimationFrame(loop);
+    });
+  }
+
+  function closeLab() {
+    state.demoId = null;
+    cancelAnimationFrame(state.raf);
+    modal.hidden = true;
+    document.body.style.overflow = "";
+    if (document.fullscreenElement) document.exitFullscreen().catch(function () {});
+  }
+
+  function togglePlay() {
+    state.playing = !state.playing;
+    document.getElementById("playBtn").textContent = state.playing ? "⏸ 暂停" : "▶ 播放";
+  }
+
+  /* ---------- 事件绑定 ---------- */
+  window.addEventListener("hashchange", render);
+
+  document.getElementById("brandBtn").addEventListener("click", function () { go("#/"); });
+  document.getElementById("helpBtn").addEventListener("click", function () { go("#/help"); });
+
+  modal.addEventListener("click", function (e) {
+    if (e.target.getAttribute("data-close")) closeLab();
+  });
+  document.getElementById("playBtn").addEventListener("click", togglePlay);
+  document.getElementById("resetBtn").addEventListener("click", function () { state.t = 0; });
+  document.getElementById("speedRange").addEventListener("input", function (e) {
+    state.speed = Number(e.target.value);
+    document.getElementById("speedValue").textContent = numSpeed(state.speed);
+  });
+  document.getElementById("labFullscreen").addEventListener("click", function () {
+    if (document.fullscreenElement) document.exitFullscreen();
+    else if (stage.requestFullscreen) stage.requestFullscreen().catch(function () { toast("当前浏览器不支持全屏"); });
+    else toast("当前浏览器不支持全屏");
+  });
+
+  function numSpeed(s) { return s.toFixed(1) + "×"; }
+
+  document.addEventListener("keydown", function (e) {
+    if (!state.demoId) return;
+    if (e.key === "Escape") { closeLab(); return; }
+    if (e.target && /INPUT|TEXTAREA/.test(e.target.tagName)) return;
+    if (e.code === "Space") { e.preventDefault(); togglePlay(); }
+    if (e.key === "r" || e.key === "R") state.t = 0;
+  });
+
+  window.addEventListener("resize", function () { if (state.demoId) resizeCanvas(); });
+
+  footerStat.textContent = STATS.books + " 本书 · " + STATS.chapters + " 章 · " + STATS.topics + " 个知识模块";
+  renderHeaderNav();
+  render();
+})();
