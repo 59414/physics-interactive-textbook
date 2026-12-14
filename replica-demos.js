@@ -167,7 +167,7 @@
   // ---------- 图5.1-3 钢球的运动轨迹：侧向恒力（类平抛）模型 ----------
   // 无磁力：钢球沿斜槽出口方向做匀速直线运动，到达右侧钢球。
   // 有磁力：受指向下方磁铁的恒定侧向力，轨迹为类抛物线，磁力越强/质量越小/初速越小，偏转越大。
-  var BALL_A = { x: 0.44, y: 0.25 };   // 斜槽出口
+  var BALL_A = { x: 0.415, y: 0.255 }; // 斜槽出口（紧贴凹槽末端）
   var BALL_MAGNET = { x: 0.42, y: 0.45 }; // 磁铁
   var BALL_SX = 0.10, BALL_SY = 0.10;  // 图宽/图高方向标度
   var BALL_SLOPE = 0.71;               // 无磁力时主方向斜率（指向右侧钢球）
@@ -261,68 +261,63 @@
   };
 
   // ---------- 图5.1-4 飞镖的运动轨迹：真实斜抛 + 空气阻力模型 ----------
-  // 从左下花丛抛出，斜向上飞行，轨迹为抛物线；飞镖尖端始终沿速度方向（切线）。
-  var DART_A = { x: 0.27, y: 0.74 };
-  var DART_SX = 0.0883, DART_SY = 0.20;
-  var DART_G = 9.8;
+  // 从右上抛出，斜向下飞行落到左下花丛（从上往下），轨迹为抛物线；镖头（白色针尖）始终沿速度方向。
+  var DART_A = { x: 0.88, y: 0.08 };
+  var DART_SX = 0.03, DART_SY = 0.011;
+  var DART_G = 30;
 
   function dartTrack(p) {
     var th = p.theta * PI / 180;
-    var vx = p.v0 * Math.cos(th), vy = p.v0 * Math.sin(th);
-    var dragK = p.drag * 0.9;
+    // 从右上向左下抛出：vx<0（向左），vy>0（向下），再受重力向下加速
+    var vx = -p.v0 * Math.cos(th), vy = p.v0 * Math.sin(th);
+    var dragK = p.drag * 0.15;
     var x = DART_A.x, y = DART_A.y;
     var dt = 0.01;
     var pts = [{ x: x, y: y, vx: vx, vy: vy, t: 0 }];
     var t = 0;
-    for (var i = 0; i < 1200; i++) {
+    for (var i = 0; i < 500; i++) {
       vx += -dragK * vx * dt;
-      vy += -DART_G * dt;
+      vy += DART_G * dt;
       x += DART_SX * vx * dt;
-      y -= DART_SY * vy * dt;
+      y += DART_SY * vy * dt;
       t += dt;
       pts.push({ x: x, y: y, vx: vx, vy: vy, t: t });
-      if (x > 0.95 || y < 0.04 || y > 0.95 || t > 4) break;
+      if (x < 0.18 || y > 0.80 || t > 4) break;
     }
     return pts;
   }
 
   function drawDart(ctx, x, y, angle, scale) {
+    // 局部 +x 为飞行方向：白色细长部分是针尖（在前），粉色宽大部分是尾翼（在后）
     ctx.save();
     ctx.translate(x, y);
     ctx.rotate(angle);
     ctx.scale(scale, scale);
-    // 白色拖尾（在尖端后方，-x 方向）
-    ctx.fillStyle = "rgba(255,255,255,0.72)";
+    // 白色细长针尖（沿 +x 指向运动方向）
+    ctx.fillStyle = "rgba(255,255,255,0.88)";
     ctx.beginPath();
-    ctx.moveTo(2, 0);
-    ctx.lineTo(-36, 0);
-    ctx.lineTo(-5, -2.6);
+    ctx.moveTo(34, 0);
+    ctx.lineTo(-2, -2.4);
+    ctx.lineTo(-2, 2.4);
     ctx.closePath();
     ctx.fill();
-    ctx.beginPath();
-    ctx.moveTo(2, 0);
-    ctx.lineTo(-36, 0);
-    ctx.lineTo(-5, 2.6);
-    ctx.closePath();
-    ctx.fill();
-    // 镖身
+    // 粉色宽大尾翼（在后方 -x）
     ctx.fillStyle = "#f3d9e8";
     ctx.beginPath();
-    ctx.moveTo(18, 0);
-    ctx.lineTo(-6, -5);
-    ctx.lineTo(-16, -9);
-    ctx.lineTo(-11, 0);
-    ctx.lineTo(-16, 9);
-    ctx.lineTo(-6, 5);
+    ctx.moveTo(2, 0);
+    ctx.lineTo(-12, -7);
+    ctx.lineTo(-22, -9);
+    ctx.lineTo(-17, 0);
+    ctx.lineTo(-22, 9);
+    ctx.lineTo(-12, 7);
     ctx.closePath();
     ctx.fill();
-    // 镖头（尖端在 +x）
     ctx.fillStyle = "#d94f96";
     ctx.beginPath();
-    ctx.moveTo(18, 0);
-    ctx.lineTo(-2, -3.5);
-    ctx.lineTo(-12, -8);
-    ctx.lineTo(-7, 0);
+    ctx.moveTo(2, 0);
+    ctx.lineTo(-12, -5);
+    ctx.lineTo(-19, -6);
+    ctx.lineTo(-15, 0);
     ctx.closePath();
     ctx.fill();
     ctx.restore();
@@ -332,24 +327,24 @@
     id: "fig514-dart",
     title: "图5.1-4 飞镖的运动轨迹（原图复刻）",
     icon: "飞镖",
-    desc: "在教材照片上复现飞镖斜抛轨迹：调节初速度、抛射角与空气阻力，轨迹实时重算，飞镖始终沿切线飞行。",
+    desc: "从右上向左下复现飞镖斜抛轨迹（从上往下，镖头扎入花丛）：调节初速度、抛射角与空气阻力，轨迹实时重算。",
     replica: true,
     params: [
       { key: "v0", label: "抛出速度 v₀", min: 5, max: 20, step: 0.5, value: 12, unit: "m/s" },
-      { key: "theta", label: "抛射角 θ", min: 20, max: 70, step: 1, value: 42, unit: "°" },
+      { key: "theta", label: "抛射角 θ", min: 8, max: 45, step: 1, value: 18, unit: "°" },
       { key: "drag", label: "空气阻力", min: 0, max: 0.8, step: 0.05, value: 0.15, unit: "相对值" }
     ],
-    formula: "x = v₀cosθ·t　　y = v₀sinθ·t − ½gt²　　v 沿轨迹切线",
+    formula: "x = x₀ − v₀cosθ·t　　y = y₀ + v₀sinθ·t + ½gt²　　v 沿切线（从上往下）",
     metrics: function (p, t) {
       var pts = dartTrack(p);
       var s = (t % 6) / 6;
       var idx = Math.min(pts.length - 1, Math.round(s * (pts.length - 1)));
       var pt = pts[idx];
-      var height = Math.max(0, (DART_A.y - pt.y) / DART_SY);
+      var drop = Math.max(0, (pt.y - DART_A.y) / DART_SY);
       return [
         { label: "飞行时间", value: pt.t, unit: "s" },
         { label: "当前速度", value: Math.hypot(pt.vx, pt.vy), unit: "m/s" },
-        { label: "离地高度", value: height, unit: "m" },
+        { label: "下落距离", value: drop, unit: "m" },
         { label: "速度方向角", value: deg(Math.atan2(pt.vy, pt.vx)), unit: "°" }
       ];
     },
@@ -367,9 +362,9 @@
       // 已飞过的轨迹加粗
       drawPath(ctx, box, pts.slice(0, idx + 1), "rgba(255,255,255,0.95)", 3.2, null);
 
-      // 飞镖尖端沿速度方向：屏幕坐标 dy 向上为负，故用 -vy
+      // 镖头（针尖）沿速度方向：vx<0 向左、vy>0 向下（屏幕 y 增大即向下）
       var sdx = DART_SX * pos.vx;
-      var sdy = -DART_SY * pos.vy;
+      var sdy = DART_SY * pos.vy;
       var angle = Math.atan2(sdy * box.h, sdx * box.w);
       arrow(ctx, X(box, pos.x), Y(box, pos.y),
         X(box, pos.x) + Math.cos(angle) * Math.min(box.w, box.h) * 0.09,
