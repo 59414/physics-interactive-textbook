@@ -362,54 +362,11 @@
     ctx.restore();
   }
 
-  function drawGravityPanel(ctx, box, pos) {
-    // 左上角空白区半透明分析框（飞镖轨迹从右上到左下，左上无遮挡）
-    var pw = clamp(box.w * 0.40, 250, 360);
-    var ph = clamp(box.h * 0.44, 210, 310);
-    var x0 = box.x + 14;
-    var y0 = box.y + 28;
-    ctx.save();
-    roundRect(ctx, x0, y0, pw, ph, 10);
-    ctx.fillStyle = "rgba(255,252,247,0.94)";
-    ctx.fill();
-    ctx.strokeStyle = "rgba(217,79,150,0.5)";
-    ctx.lineWidth = 1.5;
-    ctx.stroke();
-
-    ctx.fillStyle = "#b23b7a";
-    ctx.font = "bold 14px " + FONT;
-    ctx.textAlign = "left";
-    ctx.textBaseline = "top";
-    ctx.fillText("重力分析", x0 + 14, y0 + 12);
-
-    var cx = x0 + pw * 0.46, cy = y0 + ph * 0.38;
-    var sc = Math.min(pw, ph) * 0.17;
-    var vx = pos.vx, vy = pos.vy;
-    var vl = Math.hypot(vx, vy) || 1;
-    // 速度 v（沿切线，左下方向）
-    arrow(ctx, cx, cy, cx + vx / vl * sc * 1.7, cy + vy / vl * sc * 1.7, "#d94f96", 2.6, 10, "v");
-    // 重力 mg（竖直向下）
-    arrow(ctx, cx, cy, cx, cy + sc * 1.7, "#2f7d46", 2.6, 10, "mg");
-    // 虚线分量
-    line(ctx, cx + vx / vl * sc * 1.7, cy, cx + vx / vl * sc * 1.7, cy + vy / vl * sc * 1.7, "rgba(120,120,120,0.55)", 1.4, [4, 4]);
-    line(ctx, cx, cy + vy / vl * sc * 1.7, cx + vx / vl * sc * 1.7, cy + vy / vl * sc * 1.7, "rgba(120,120,120,0.55)", 1.4, [4, 4]);
-    var mag = Math.hypot(vx, vy);
-    dot(ctx, cx, cy, 4.5, "#d94f96", "#ffffff");
-
-    ctx.fillStyle = "#4a4a4a";
-    ctx.font = "12px " + FONT;
-    ctx.fillText("g = 9.8 m/s²（竖直向下）", x0 + 14, y0 + ph - 76);
-    ctx.fillText("v = " + mag.toFixed(1) + " m/s　vₓ = " + vx.toFixed(1), x0 + 14, y0 + ph - 58);
-    ctx.fillText("vᵧ = " + vy.toFixed(1) + " m/s", x0 + 14, y0 + ph - 40);
-    ctx.fillText("vᵧ = vᵧ₀ + gt（重力只改变竖直分量）", x0 + 14, y0 + ph - 22);
-    ctx.restore();
-  }
-
   var dart = {
     id: "fig514-dart",
     title: "图5.1-4 飞镖的运动轨迹（原图复刻）",
     icon: "飞镖",
-    desc: "从右上向左下复现飞镖斜抛轨迹（从上往下，镖头扎入花丛）：调节初速度、抛射角与空气阻力，轨迹实时重算，并附重力分析图。",
+    desc: "从右上向左下复现飞镖斜抛轨迹（从上往下，镖头扎入花丛）：调节初速度、抛射角与空气阻力，轨迹实时重算；重力箭头 mg 随飞镖运动实时显示。",
     replica: true,
     params: [
       { key: "v0", label: "抛出速度 v₀", min: 5, max: 20, step: 0.5, value: 12, unit: "m/s" },
@@ -446,13 +403,24 @@
       var sdx = DART_SX * pos.vx;
       var sdy = DART_SY * pos.vy;
       var angle = Math.atan2(sdy * box.h, sdx * box.w);
-      arrow(ctx, X(box, pos.x), Y(box, pos.y),
-        X(box, pos.x) + Math.cos(angle) * Math.min(box.w, box.h) * 0.09,
-        Y(box, pos.y) + Math.sin(angle) * Math.min(box.w, box.h) * 0.09,
+      var cx = X(box, pos.x), cy = Y(box, pos.y);
+      arrow(ctx, cx, cy,
+        cx + Math.cos(angle) * Math.min(box.w, box.h) * 0.09,
+        cy + Math.sin(angle) * Math.min(box.w, box.h) * 0.09,
         "rgba(244,209,227,0.95)", 2, 9, "v");
-      drawDart(ctx, X(box, pos.x), Y(box, pos.y), angle, clamp(Math.min(box.w, box.h) / 420, 0.55, 1.5));
 
-      drawGravityPanel(ctx, box, pos);
+      // 重力箭头 mg：从飞镖质心竖直向下，随飞镖一起运动
+      var glen = Math.min(box.w, box.h) * 0.085;
+      arrow(ctx, cx, cy, cx, cy + glen, "#2f7d46", 2.6, 10);
+      ctx.save();
+      ctx.font = "bold 13px " + FONT;
+      ctx.fillStyle = "#2f7d46";
+      ctx.textAlign = "left";
+      ctx.textBaseline = "middle";
+      ctx.fillText("mg", cx + 8, cy + glen * 0.58);
+      ctx.restore();
+
+      drawDart(ctx, cx, cy, angle, clamp(Math.min(box.w, box.h) / 420, 0.55, 1.5));
     }
   };
 
