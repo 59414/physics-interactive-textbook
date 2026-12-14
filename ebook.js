@@ -14,7 +14,13 @@
           formula: "v 沿切线方向",
           spots: [
             { page: 7, x: 57, y: 25, w: 31, h: 14, demo: "circular", label: "砂轮火花与链球：速度沿切线" },
-            { page: 7, x: 10, y: 70, w: 22, h: 16, demo: "projectile", label: "图5.1-1 钢球离开轨道时的速度方向" }
+            { page: 7, x: 10, y: 70, w: 22, h: 16, demo: "projectile", label: "图5.1-1 钢球离开轨道时的速度方向" },
+            { page: 8, x: 66, y: 27.5, w: 26, h: 14.5, demo: "fig512-tangent", label: "图5.1-2 曲线的切线（原图复刻）" },
+            { page: 9, x: 7.5, y: 10.5, w: 28.5, h: 13.5, demo: "fig513-ball", label: "图5.1-3 钢球的运动轨迹（原图复刻）" },
+            { page: 9, x: 49, y: 58.5, w: 39, h: 23.5, demo: "fig514-dart", label: "图5.1-4 飞镖的运动轨迹（原图复刻）" },
+            { page: 10, x: 30, y: 10, w: 20, h: 26, demo: "fig515-diver", label: "图5.1-5 跳水运动轨迹（原图复刻）" },
+            { page: 10, x: 9, y: 53, w: 40, h: 30, demo: "fig516-river", label: "图5.1-6 河流弯道流速（原图复刻）" },
+            { page: 10, x: 52, y: 54, w: 39, h: 30, demo: "fig517-force", label: "图5.1-7 受力与轨迹（原图复刻）" }
           ]
         },
         {

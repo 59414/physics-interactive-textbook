@@ -58,7 +58,13 @@
       return { view: "chapter", bookId: parts[1], chapterIndex: Number(parts[2]) };
     }
     if (parts[0] === "ebook" && parts[1] && parts[2] !== undefined && parts[3] !== undefined) {
-      return { view: "ebook", bookId: parts[1], chapterIndex: Number(parts[2]), sectionIndex: Number(parts[3]) };
+      return {
+        view: "ebook",
+        bookId: parts[1],
+        chapterIndex: Number(parts[2]),
+        sectionIndex: Number(parts[3]),
+        page: parts[4] !== undefined ? Number(parts[4]) : null
+      };
     }
     return { view: "home" };
   }
@@ -207,7 +213,7 @@
     });
   }
 
-  function renderEbook(book, ci, si) {
+  function renderEbook(book, ci, si, requestedPage) {
     var data = window.EBOOK_CHAPTERS;
     var chapterData = data[ci];
     var section = chapterData && chapterData.sections[si];
@@ -216,7 +222,7 @@
     var spots = section.spots || [];
     var pages = [];
     for (var p = section.start; p <= section.end; p++) pages.push(p);
-    var current = section.start;
+    var current = requestedPage >= section.start && requestedPage <= section.end ? requestedPage : section.start;
 
     var sectionTabs = chapterData.sections.map(function (s, i) {
       return '<button class="section-tab' + (i === si ? " active" : "") + '" data-section="' + i + '" type="button">' + s.title + "</button>";
@@ -270,8 +276,12 @@
       document.getElementById("nextPage").disabled = current >= section.end;
     }
 
-    document.getElementById("prevPage").addEventListener("click", function () { if (current > section.start) { current--; paint(); } });
-    document.getElementById("nextPage").addEventListener("click", function () { if (current < section.end) { current++; paint(); } });
+    function syncPageHash() {
+      if (history.replaceState) history.replaceState(null, "", "#/ebook/" + book.id + "/" + ci + "/" + si + "/" + current);
+    }
+
+    document.getElementById("prevPage").addEventListener("click", function () { if (current > section.start) { current--; syncPageHash(); paint(); } });
+    document.getElementById("nextPage").addEventListener("click", function () { if (current < section.end) { current++; syncPageHash(); paint(); } });
     document.getElementById("prevSection").addEventListener("click", function () { if (si > 0) go("#/ebook/" + book.id + "/" + ci + "/" + (si - 1)); });
     document.getElementById("nextSection").addEventListener("click", function () { if (si < chapterData.sections.length - 1) go("#/ebook/" + book.id + "/" + ci + "/" + (si + 1)); });
     app.querySelectorAll("[data-section]").forEach(function (btn) {
@@ -313,7 +323,7 @@
     if (r.view === "help") renderHelp();
     else if (r.view === "book" && findBook(r.bookId)) renderBook(findBook(r.bookId));
     else if (r.view === "chapter" && findBook(r.bookId)) renderChapter(findBook(r.bookId), r.chapterIndex);
-    else if (r.view === "ebook" && findBook(r.bookId)) renderEbook(findBook(r.bookId), r.chapterIndex, r.sectionIndex);
+    else if (r.view === "ebook" && findBook(r.bookId)) renderEbook(findBook(r.bookId), r.chapterIndex, r.sectionIndex, r.page);
     else renderHome();
     window.scrollTo({ top: 0, behavior: "instant" in document.documentElement.style ? "instant" : "auto" });
   }
