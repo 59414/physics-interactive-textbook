@@ -432,6 +432,7 @@
     state.params = {};
     demo.params.forEach(function (p) { state.params[p.key] = p.value; });
     state.t = 0;
+    if (typeof demo.onReset === "function") demo.onReset();
     state.playing = true;
     state.lastTs = 0;
     document.getElementById("labTitle").textContent = demo.title;
@@ -460,7 +461,13 @@
   }
 
   function togglePlay() {
+    var wasPlaying = state.playing;
     state.playing = !state.playing;
+    // 播放→暂停时通知动画在当前位置留痕（如蜡块残影）；暂停→播放不清痕。
+    if (wasPlaying && !state.playing && state.demoId) {
+      var demo = DEMO_MAP[state.demoId];
+      if (demo && typeof demo.onPause === "function") demo.onPause(state.params, state.t);
+    }
     document.getElementById("playBtn").textContent = state.playing ? "⏸ 暂停" : "▶ 播放";
   }
 
@@ -474,7 +481,13 @@
     if (e.target.getAttribute("data-close")) closeLab();
   });
   document.getElementById("playBtn").addEventListener("click", togglePlay);
-  document.getElementById("resetBtn").addEventListener("click", function () { state.t = 0; });
+  document.getElementById("resetBtn").addEventListener("click", function () {
+    state.t = 0;
+    if (state.demoId) {
+      var demo = DEMO_MAP[state.demoId];
+      if (demo && typeof demo.onReset === "function") demo.onReset();
+    }
+  });
   document.getElementById("speedRange").addEventListener("input", function (e) {
     state.speed = Number(e.target.value);
     document.getElementById("speedValue").textContent = numSpeed(state.speed);

@@ -19,7 +19,10 @@
   // 每米对应的画面高度比例（横向与纵向共用同一标度，保证合速度方向真实）。
   var PPM = 0.42;
   // 水平可走距离（占画面高度的比例），用于保证管始终在画面内循环。
-  var H_TRAVEL = 0.55;
+  var H_TRAVEL = 0.88;
+  // 暂停残影：每次点击暂停记录蜡块当时的物理位置 (x, y)，最多保留 8 个。
+  var ghosts = [];
+  var MAX_GHOSTS = 8;
 
   // 匀变速运动首次达到位移 d 的正时刻；若达不到返回 Infinity。
   // 位移方程 d(t) = v·t + ½·a·t²
@@ -87,7 +90,7 @@
     ctx.restore();
   }
 
-  function arrow(ctx, x1, y1, x2, y2, color, width, head, label) {
+  function arrow(ctx, x1, y1, x2, y2, color, width, head, label, dash) {
     var a = Math.atan2(y2 - y1, x2 - x1);
     var len = Math.hypot(x2 - x1, y2 - y1);
     if (len < 3) return;
@@ -98,10 +101,12 @@
     ctx.fillStyle = color;
     ctx.lineWidth = width;
     ctx.lineCap = "round";
+    if (dash) ctx.setLineDash(dash);
     ctx.beginPath();
     ctx.moveTo(x1, y1);
     ctx.lineTo(x2, y2);
     ctx.stroke();
+    ctx.setLineDash([]);
     ctx.beginPath();
     ctx.moveTo(x2, y2);
     ctx.lineTo(x2 - head * Math.cos(a - 0.42), y2 - head * Math.sin(a - 0.42));
@@ -203,8 +208,15 @@
     id: "fig521-wax",
     title: "图5.2-1 蜡块的运动（原图复刻 · 动态演示）",
     icon: "蜡块",
-    desc: "蜡块随玻璃管向右运动，同时在管内上升。调节两方向的初速度与加速度，观察速度、位移、加速度三组矢量的合成关系；读数与画面同源。加速度置 0 时退化为教材图5.2-1的匀速合成。",
+    desc: "蜡块随玻璃管向右运动，同时在管内上升。调节两方向的初速度与加速度，观察速度、位移、加速度三组矢量的合成关系；读数与画面同源。加速度置 0 时退化为教材图5.2-1的匀速合成。点击暂停可在蜡块当前位置留下残影（最多 8 个），重置可清空。",
     replica: true,
+    // 暂停钩子：由 app.js 在“播放→暂停”时调用，记录该时刻蜡块相对地面的物理位置。
+    onPause: function (p, t) {
+      var s = phys(p, t);
+      ghosts.push({ x: s.x, y: s.y });
+      if (ghosts.length > MAX_GHOSTS) ghosts.shift();
+    },
+    onReset: function () { ghosts.length = 0; },
     params: [
       { key: "vx", label: "水平初速度 vₓ₀", min: 0.1, max: 1.5, step: 0.05, value: 0.6, unit: "m/s" },
       { key: "vy", label: "竖直初速度 vᵧ₀", min: 0.05, max: 0.8, step: 0.05, value: 0.25, unit: "m/s" },
@@ -318,6 +330,33 @@
         tag(ctx, "运动轨迹", lab[0] + 8, lab[1] - 12, "#b23b7c");
       }
 
+      // ---- 暂停残影：每次暂停时蜡块所在的地面绝对位置（虚线方块 + 淡填充）----
+      for (var gi = 0; gi < ghosts.length; gi++) {
+        var g = ghosts[gi];
+        var gx = x0 + g.x * ppm;
+        var gy = tubeBottom - g.y * ppm;
+        var gs = tubeW * 0.52 * p.waxSize;
+        ctx.save();
+        ctx.globalAlpha = 0.30;
+        ctx.fillStyle = "#e8606a";
+        roundRect(ctx, gx - gs / 2, gy - gs / 2, gs, gs, 3);
+        ctx.fill();
+        ctx.globalAlpha = 0.62;
+        ctx.strokeStyle = "#c94350";
+        ctx.lineWidth = 1.4;
+        ctx.setLineDash([4, 3]);
+        roundRect(ctx, gx - gs / 2, gy - gs / 2, gs, gs, 3);
+        ctx.stroke();
+        ctx.restore();
+        ctx.save();
+        ctx.font = "10px " + FONT;
+        ctx.fillStyle = "#a8323d";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "bottom";
+        ctx.fillText("停" + (gi + 1), gx, gy - gs / 2 - 4);
+        ctx.restore();
+      }
+
       if (Math.abs(curX - startX) > 24) {
         arrow(ctx, startX, startY + 16, curX, startY + 16, "#1a9c9c", 1.8, 8, "x");
       }
@@ -345,6 +384,19 @@
       if (vxPx > 8) arrow(ctx, curX, curY, curX + vxPx, curY, "#1a9c9c", 2.6, 10, "vₓ");
       if (vyPx > 8) arrow(ctx, curX, curY, curX, curY - vyPx, "#2f9e5f", 2.6, 10, "vᵧ");
       arrow(ctx, curX, curY, curX + vxPx, curY - vyPx, "#d94f96", 3, 12, "v");
+
+      // ---- 加速度矢量组（虚线，与速度矢量区分，同样以蜡块质心为起点）----
+      // 仅当加速度不为零时绘制，避免匀速时画面冗余；标度可让量级可见。
+      if (s.a > 1e-6) {
+        var aScale = h * 0.34;               // 每 (m/s²) 对应像素
+        var axPx = s.ax * aScale, ayPx = s.ay * aScale;
+        // 平行四边形辅助虚线（与速度组用更淡的点线区分）
+        line(ctx, curX + axPx, curY, curX + axPx, curY - ayPx, "rgba(176,132,60,0.38)", 1, [2, 4]);
+        line(ctx, curX, curY - ayPx, curX + axPx, curY - ayPx, "rgba(176,132,60,0.38)", 1, [2, 4]);
+        if (Math.abs(axPx) > 5) arrow(ctx, curX, curY, curX + axPx, curY, "#b07a2a", 2.2, 9, "aₓ", [5, 4]);
+        if (Math.abs(ayPx) > 5) arrow(ctx, curX, curY, curX, curY - ayPx, "#8a6bbf", 2.2, 9, "aᵧ", [5, 4]);
+        arrow(ctx, curX, curY, curX + axPx, curY - ayPx, "#d98a1e", 2.4, 10, "a", [5, 4]);
+      }
 
       // ---- 加速度说明（两方向加速度可调，合加速度 = 矢量和）----
       var boxX = w * 0.68, boxY = h * 0.13;
@@ -394,14 +446,16 @@
       var legend = [
         ["#1a9c9c", "水平分量 vₓ / x"],
         ["#2f9e5f", "竖直分量 vᵧ / y"],
-        ["#d94f96", "合速度 v / 运动轨迹（虚线）"]
+        ["#d94f96", "合速度 v / 运动轨迹（虚线）"],
+        ["#d98a1e", "加速度 aₓ / aᵧ / a（虚线箭头）"]
       ];
       legend.forEach(function (g, i) {
-        var gx = lx + i * Math.min(180, w * 0.27);
-        line(ctx, gx, ly, gx + 20, ly, g[0], 3);
+        var gx = lx + (i % 2) * Math.min(230, w * 0.42);
+        var gy = ly - (i >= 2 ? 18 : 0);
+        line(ctx, gx, gy, gx + 20, gy, g[0], 3);
         ctx.fillStyle = "#52606d";
         ctx.textAlign = "left";
-        ctx.fillText(g[1], gx + 26, ly);
+        ctx.fillText(g[1], gx + 26, gy);
       });
       ctx.restore();
     }
