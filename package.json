@@ -7,6 +7,8 @@
     "test": "node tests/pagination-check.mjs",
     "test:pagination": "node tests/pagination-check.mjs",
     "install:hooks": "node scripts/install-hooks.mjs",
+    "config:git": "node scripts/configure-git.mjs",
+    "config:git:restore": "node scripts/configure-git.mjs --restore",
     "prepare": "node scripts/install-hooks.mjs"
   }
 }
