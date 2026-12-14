@@ -22,6 +22,16 @@ python -m http.server 8080
 # 浏览器访问 http://localhost:8080/
 ```
 
+## 翻页自检
+
+翻页按钮容易在后续改动中回归失效，因此提供自动检查：
+
+```bash
+npm test
+```
+
+或在浏览器直接打开 `selftest.html`。检查覆盖三种情况：节内翻页（第 8 → 9 页）、本节末页进入下一节（第 10 → 11 页）、跨节回退上一页（第 11 → 10 页）。命令行脚本需要本机安装 Edge 或 Chrome；也可用 `EDGE_PATH` / `CHROME_PATH` 指定浏览器路径。
+
 ## 文件
 
 | 文件 | 说明 |
@@ -33,6 +43,9 @@ python -m http.server 8080
 | `replica-demos.js` | 第五章第一节第 3 页两幅原图复刻动画 |
 | `app.js` | 路由、页面渲染、动画循环与参数联动 |
 | `ebook.js` | 必修第二册 PDF 页序、章节映射与页面热点坐标 |
+| `selftest.html` | 浏览器内运行的翻页自检页面 |
+| `tests/pagination-check.mjs` | 命令行翻页自检，供 `npm test` 调用 |
+| `package.json` | 自检命令入口 |
 
 ## 教材原页（本地资源）
 

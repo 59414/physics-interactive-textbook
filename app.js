@@ -272,16 +272,48 @@
       document.getElementById("hintList").querySelectorAll("[data-hint]").forEach(function (btn) {
         btn.addEventListener("click", function () { openLab(btn.dataset.hint, chapterData.title + " · " + section.title); });
       });
-      document.getElementById("prevPage").disabled = current <= section.start;
-      document.getElementById("nextPage").disabled = current >= section.end;
+      var hasPrev = current > section.start || si > 0 || ci > 0;
+      var hasNext = current < section.end || si < chapterData.sections.length - 1 || ci < data.length - 1;
+      document.getElementById("prevPage").disabled = !hasPrev;
+      document.getElementById("nextPage").disabled = !hasNext;
     }
 
     function syncPageHash() {
       if (history.replaceState) history.replaceState(null, "", "#/ebook/" + book.id + "/" + ci + "/" + si + "/" + current);
     }
 
-    document.getElementById("prevPage").addEventListener("click", function () { if (current > section.start) { current--; syncPageHash(); paint(); } });
-    document.getElementById("nextPage").addEventListener("click", function () { if (current < section.end) { current++; syncPageHash(); paint(); } });
+    function stepPage(delta) {
+      var next = current + delta;
+      if (next >= section.start && next <= section.end) {
+        current = next;
+        syncPageHash();
+        paint();
+        return;
+      }
+      if (delta > 0) {
+        if (si < chapterData.sections.length - 1) {
+          go("#/ebook/" + book.id + "/" + ci + "/" + (si + 1));
+        } else if (ci < data.length - 1) {
+          go("#/ebook/" + book.id + "/" + (ci + 1) + "/0");
+        } else {
+          toast("已经是本书最后一页");
+        }
+      } else {
+        if (si > 0) {
+          var prevSection = chapterData.sections[si - 1];
+          go("#/ebook/" + book.id + "/" + ci + "/" + (si - 1) + "/" + prevSection.end);
+        } else if (ci > 0) {
+          var prevChapter = data[ci - 1];
+          var lastSection = prevChapter.sections[prevChapter.sections.length - 1];
+          go("#/ebook/" + book.id + "/" + (ci - 1) + "/" + (prevChapter.sections.length - 1) + "/" + lastSection.end);
+        } else {
+          toast("已经是本书第一页");
+        }
+      }
+    }
+
+    document.getElementById("prevPage").addEventListener("click", function () { stepPage(-1); });
+    document.getElementById("nextPage").addEventListener("click", function () { stepPage(1); });
     document.getElementById("prevSection").addEventListener("click", function () { if (si > 0) go("#/ebook/" + book.id + "/" + ci + "/" + (si - 1)); });
     document.getElementById("nextSection").addEventListener("click", function () { if (si < chapterData.sections.length - 1) go("#/ebook/" + book.id + "/" + ci + "/" + (si + 1)); });
     app.querySelectorAll("[data-section]").forEach(function (btn) {

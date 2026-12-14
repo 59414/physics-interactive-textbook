@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>翻页自检运行中</title>
+  <style>
+    body { font-family: "Microsoft YaHei", system-ui, sans-serif; margin: 24px; color: #1f2933; background: #f6f3ec; }
+    h1 { font-size: 22px; margin: 0 0 8px; }
+    p { color: #52606d; font-size: 13px; margin: 0 0 16px; }
+    pre { padding: 16px; background: #fff; border: 1px solid #d9d2c5; border-radius: 8px; line-height: 1.8; white-space: pre-wrap; }
+    iframe { position: absolute; width: 1px; height: 1px; opacity: 0; border: 0; pointer-events: none; }
+    .pass { color: #1b7f4b; font-weight: 700; }
+    .fail { color: #b42318; font-weight: 700; }
+  </style>
+</head>
+<body>
+  <h1>活页物理 · 翻页自检</h1>
+  <p>自动检查教材原页阅读器的“上一页 / 下一页”按钮，包含节内翻页、末页跨节和跨节回退。也可在命令行运行 <code>npm test</code>。</p>
+  <pre id="result">检查中…</pre>
+  <iframe id="frame" src="index.html" title="被测页面"></iframe>
+
+  <script>
+  (function () {
+    "use strict";
+
+    var frame = document.getElementById("frame");
+    var result = document.getElementById("result");
+
+    var cases = [
+      { name: "节内翻页", hash: "#/ebook/b2/0/0/8", button: "nextPage", start: 8, expectPage: 9, expectHash: "#/ebook/b2/0/0/9" },
+      { name: "末页进入下一节", hash: "#/ebook/b2/0/0/10", button: "nextPage", start: 10, expectPage: 11, expectHash: "#/ebook/b2/0/1" },
+      { name: "跨节回退上一页", hash: "#/ebook/b2/0/1/11", button: "prevPage", start: 11, expectPage: 10, expectHash: "#/ebook/b2/0/0/10" }
+    ];
+
+    function pageOf(text) {
+      var m = /PDF 第 (\d+) 页/.exec(text || "");
+      return m ? Number(m[1]) : NaN;
+    }
+
+    function hashOf(doc) {
+      return doc.defaultView ? doc.defaultView.location.hash : "";
+    }
+
+    function waitFor(fn, timeoutMs) {
+      return new Promise(function (resolve, reject) {
+        var tries = 0;
+        var limit = Math.ceil(timeoutMs / 50);
+        (function tick() {
+          var value = false;
+          try { value = fn(); } catch (e) { value = false; }
+          if (value) { resolve(value); return; }
+          if (++tries > limit) { reject(new Error("等待条件超时")); return; }
+          setTimeout(tick, 50);
+        })();
+      });
+    }
+
+    async function runCase(c) {
+      var win = frame.contentWindow;
+      var doc = win.document;
+      win.location.hash = c.hash;
+
+      await waitFor(function () {
+        var ind = doc.getElementById("pageIndicator");
+        return ind && pageOf(ind.textContent) === c.start;
+      }, 3000);
+
+      var btn = doc.getElementById(c.button);
+      if (!btn) throw new Error("按钮不存在：" + c.button);
+      if (btn.disabled) throw new Error("按钮被禁用：" + c.button);
+
+      btn.click();
+
+      await waitFor(function () {
+        var ind = doc.getElementById("pageIndicator");
+        return ind && pageOf(ind.textContent) === c.expectPage && hashOf(doc) === c.expectHash;
+      }, 3000);
+
+      return c.name + "：PASS（第 " + c.start + " 页 → 第 " + c.expectPage + " 页）";
+    }
+
+    async function run() {
+      var lines = [];
+      var passed = 0;
+
+      for (var i = 0; i < cases.length; i++) {
+        try {
+          lines.push(await runCase(cases[i]));
+          passed++;
+        } catch (e) {
+          lines.push(cases[i].name + "：FAIL（" + e.message + "）");
+        }
+      }
+
+      var ok = passed === cases.length;
+      document.title = (ok ? "PASS" : "FAIL") + " 翻页自检 " + passed + "/" + cases.length;
+      result.textContent = [
+        (ok ? "PASS" : "FAIL") + " · " + passed + " / " + cases.length + " 项通过",
+        ""
+      ].concat(lines).join("\n");
+
+      if (ok) {
+        result.innerHTML = result.textContent.replace(/PASS/g, '<span class="pass">PASS</span>').replace(/FAIL/g, '<span class="fail">FAIL</span>');
+      }
+    }
+
+    frame.addEventListener("load", function () { setTimeout(run, 100); });
+  })();
+  </script>
+</body>
+</html>
