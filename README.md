@@ -32,6 +32,8 @@ npm test
 
 或在浏览器直接打开 `selftest.html`。检查覆盖三种情况：节内翻页（第 8 → 9 页）、本节末页进入下一节（第 10 → 11 页）、跨节回退上一页（第 11 → 10 页）。命令行脚本需要本机安装 Edge 或 Chrome；也可用 `EDGE_PATH` / `CHROME_PATH` 指定浏览器路径。
 
+已配置 `pre-push` 钩子：每次 `git push` 前自动运行 `npm test`，自检失败则阻止推送。新克隆的仓库执行 `npm install` 会自动安装钩子；也可手动运行 `npm run install:hooks`。
+
 ## 文件
 
 | 文件 | 说明 |
@@ -45,7 +47,9 @@ npm test
 | `ebook.js` | 必修第二册 PDF 页序、章节映射与页面热点坐标 |
 | `selftest.html` | 浏览器内运行的翻页自检页面 |
 | `tests/pagination-check.mjs` | 命令行翻页自检，供 `npm test` 调用 |
-| `package.json` | 自检命令入口 |
+| `hooks/pre-push` | Git 推送前自动运行翻页自检的钩子 |
+| `scripts/install-hooks.mjs` | 将钩子安装到 `.git/hooks/` |
+| `package.json` | 自检与钩子安装命令入口 |
 
 ## 教材原页（本地资源）
 

@@ -5,6 +5,8 @@
   "description": "人教版高中物理六册互动教材：章节内容定位与可调参数的 HTML 实验动画",
   "scripts": {
     "test": "node tests/pagination-check.mjs",
-    "test:pagination": "node tests/pagination-check.mjs"
+    "test:pagination": "node tests/pagination-check.mjs",
+    "install:hooks": "node scripts/install-hooks.mjs",
+    "prepare": "node scripts/install-hooks.mjs"
   }
 }
