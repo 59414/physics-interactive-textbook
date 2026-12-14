@@ -287,10 +287,37 @@
       var startY = tubeBottom;         // 起点蜡块中心 y（管底）
       var curX = tubeX, curY = waxScreenY;
 
-      // 位移三角形（青：水平 x；绿：竖直 y；粉：合位移 s）
+      // 分位移（青：水平 x；绿：竖直 y）与运动轨迹（粉：虚线曲线）
       line(ctx, startX, startY, curX, startY, "rgba(26,156,156,0.55)", 1.6, [6, 5]);
       line(ctx, curX, startY, curX, curY, "rgba(47,158,95,0.55)", 1.6, [6, 5]);
-      arrow(ctx, startX, startY, curX, curY, "#d94f96", 2.4, 10, "s");
+
+      // 蜡块相对地面的真实运动轨迹：x(t)=vₓ₀t+½aₓt²，y(t)=vᵧ₀t+½aᵧt²，
+      // 按 τ∈[0,te] 采样连成虚线曲线（匀变速时为抛物线，匀速时退化为直线）。
+      var traj = [];
+      var N = Math.max(8, Math.min(48, Math.ceil(s.te * 24)));
+      for (var ti = 0; ti <= N; ti++) {
+        var tau = s.te * ti / N;
+        var xt = p.vx * tau + 0.5 * s.ax * tau * tau;
+        var yt = clamp(p.vy * tau + 0.5 * s.ay * tau * tau, 0, p.tubeLen);
+        traj.push([x0 + xt * ppm, tubeBottom - yt * ppm]);
+      }
+      ctx.save();
+      ctx.strokeStyle = "#d94f96";
+      ctx.lineWidth = 2.2;
+      ctx.lineCap = "round";
+      ctx.setLineDash([7, 5]);
+      ctx.beginPath();
+      for (var tj = 0; tj < traj.length; tj++) {
+        if (tj === 0) ctx.moveTo(traj[tj][0], traj[tj][1]);
+        else ctx.lineTo(traj[tj][0], traj[tj][1]);
+      }
+      ctx.stroke();
+      ctx.restore();
+      if (Math.hypot(curX - startX, curY - startY) > 40) {
+        var lab = traj[Math.floor(traj.length * 0.55)];
+        tag(ctx, "运动轨迹", lab[0] + 8, lab[1] - 12, "#b23b7c");
+      }
+
       if (Math.abs(curX - startX) > 24) {
         arrow(ctx, startX, startY + 16, curX, startY + 16, "#1a9c9c", 1.8, 8, "x");
       }
@@ -367,7 +394,7 @@
       var legend = [
         ["#1a9c9c", "水平分量 vₓ / x"],
         ["#2f9e5f", "竖直分量 vᵧ / y"],
-        ["#d94f96", "合量 v / s"]
+        ["#d94f96", "合速度 v / 运动轨迹（虚线）"]
       ];
       legend.forEach(function (g, i) {
         var gx = lx + i * Math.min(180, w * 0.27);
