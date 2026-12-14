@@ -189,6 +189,15 @@
     }
   ];
 
+  // 第五章全部图画改用 ch5-replica.js 生成的原图复刻热点（按页范围归入各节）。
+  // 这会同时移除第 7 页原先的通用 circular/projectile 动画热点。
+  var ch5Spots = window.CH5_SPOTS || [];
+  if (ch5Spots.length) {
+    CHAPTERS[0].sections.forEach(function (s) {
+      s.spots = ch5Spots.filter(function (sp) { return sp.page >= s.start && sp.page <= s.end; });
+    });
+  }
+
   window.EBOOK_CHAPTERS = CHAPTERS;
 
   // 让必修第二册的章节标题与教材 PDF 逐节一致，并附带原页信息。
@@ -211,7 +220,13 @@
           demo: s.spots.length ? s.spots[0].demo : "projectile",
           pdf: { start: s.start, end: s.end }
         };
-      })
+      }).concat(c.no === "第五章" ? [{
+        title: "章首字母：投篮与曲线运动",
+        text: "篮球投出后沿曲线运动。章首大图可打开投篮抛物线动画，调节初速度与抛射角。",
+        formula: "x = v₀cosθ·t　y = v₀sinθ·t − ½gt²",
+        demo: "ch06-basket",
+        pdf: { start: 6, end: 6 }
+      }] : [])
     };
   });
 })();
