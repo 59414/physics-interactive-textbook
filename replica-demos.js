@@ -3,6 +3,7 @@
 
   // 必修第二册第五章第1节第3页（PDF 第9页、书内第4页）原图复刻动画。
   // 静态底图直接取自 PDF 高清裁图，动态层沿原图版面坐标绘制。
+  // 轨迹由真实物理方程数值积分得到，参数真实驱动轨迹几何，读数与画面同源。
 
   var PI = Math.PI;
   var FONT = '"PingFang SC","Microsoft YaHei",sans-serif';
@@ -30,7 +31,6 @@
   load("dart", "fig-5-1-4-dart.png");
 
   function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
-  function lerp(a, b, s) { return a + (b - a) * s; }
   function ease(s) { s = clamp(s, 0, 1); return s * s * (3 - 2 * s); }
   function deg(r) { return r * 180 / PI; }
 
@@ -147,22 +147,6 @@
     ctx.restore();
   }
 
-  function bez3(a, b, c, d, s) {
-    var q = 1 - s;
-    return {
-      x: q * q * q * a.x + 3 * q * q * s * b.x + 3 * q * s * s * c.x + s * s * s * d.x,
-      y: q * q * q * a.y + 3 * q * q * s * b.y + 3 * q * s * s * c.y + s * s * s * d.y
-    };
-  }
-
-  function bez3tan(a, b, c, d, s) {
-    var q = 1 - s;
-    return {
-      x: 3 * q * q * (b.x - a.x) + 6 * q * s * (c.x - b.x) + 3 * s * s * (d.x - c.x),
-      y: 3 * q * q * (b.y - a.y) + 6 * q * s * (c.y - b.y) + 3 * s * s * (d.y - c.y)
-    };
-  }
-
   function drawPath(ctx, box, points, color, width, dash) {
     if (points.length < 2) return;
     ctx.save();
@@ -180,56 +164,91 @@
     dot(ctx, X(box, x), Y(box, y), Math.max(4, r * Math.min(box.w, box.h)), fill, "#ffffff");
   }
 
-  /* ---------- 图5.1-3 钢球的运动轨迹 ---------- */
+  // ---------- 图5.1-3 钢球的运动轨迹：侧向恒力（类平抛）模型 ----------
+  // 无磁力：钢球沿斜槽出口方向做匀速直线运动，到达右侧钢球。
+  // 有磁力：受指向下方磁铁的恒定侧向力，轨迹为类抛物线，磁力越强/质量越小/初速越小，偏转越大。
+  var BALL_A = { x: 0.44, y: 0.25 };   // 斜槽出口
+  var BALL_MAGNET = { x: 0.42, y: 0.45 }; // 磁铁
+  var BALL_SX = 0.10, BALL_SY = 0.10;  // 图宽/图高方向标度
+  var BALL_SLOPE = 0.71;               // 无磁力时主方向斜率（指向右侧钢球）
+
+  function ballTrack(p) {
+    var x = BALL_A.x, y = BALL_A.y;
+    var vx = p.v0, vy = BALL_SLOPE * p.v0;
+    var acc = 4.5 * (p.field / p.mass); // 侧向磁力加速度 a = F/m
+    var dt = 0.02;
+    var pts = [{ x: x, y: y, vx: vx, vy: vy, t: 0 }];
+    var t = 0;
+    for (var i = 0; i < 500; i++) {
+      vy += acc * dt;
+      x += BALL_SX * vx * dt;
+      y += BALL_SY * vy * dt;
+      t += dt;
+      pts.push({ x: x, y: y, vx: vx, vy: vy, t: t });
+      if (x > 0.80 || y > 0.58) break;
+    }
+    return pts;
+  }
+
   var ball = {
     id: "fig513-ball",
     title: "图5.1-3 钢球的运动轨迹（原图复刻）",
     icon: "钢球",
-    desc: "在教材原图上演示钢球受侧向磁力后偏离直线的过程；可调节初速度、磁力强弱与钢球质量。",
+    desc: "在教材原图上演示钢球受侧向磁力后偏离直线：调节初速度、磁力强弱与质量，轨迹实时重算。",
     replica: true,
     params: [
       { key: "v0", label: "初速度 v₀", min: 0.4, max: 2, step: 0.1, value: 1.2, unit: "m/s" },
-      { key: "field", label: "磁力强弱", min: 0, max: 1, step: 0.05, value: 0.65, unit: "相对值" },
+      { key: "field", label: "磁力强弱 F", min: 0, max: 1, step: 0.05, value: 0.65, unit: "相对值" },
       { key: "mass", label: "钢球质量 m", min: 0.5, max: 2, step: 0.1, value: 1, unit: "kg" }
     ],
-    formula: "F ⊥ v 时只改变速度方向；a = F/m，轨迹向合力一侧弯曲",
+    formula: "垂直初速度方向受力：x = v₀t，y = ½(F/m)t²　，故偏转量 ∝ F/(m·v₀²)",
     metrics: function (p, t) {
-      var period = 6 / p.v0;
-      var s = ease((t % period) / period);
-      var def = clamp(0.18 * p.field / p.mass, 0.02, 0.22);
-      var a = { x: 0.425, y: 0.238 }, b = { x: 0.50, y: 0.255 }, c = { x: 0.54, y: 0.32 + def }, d = { x: 0.55, y: 0.50 };
-      var pos = bez3(a, b, c, d, s);
-      var tv = bez3tan(a, b, c, d, s);
+      var pts = ballTrack(p);
+      var s = ease((t % 6) / 6);
+      var idx = Math.min(pts.length - 1, Math.round(s * (pts.length - 1)));
+      var pt = pts[idx];
       return [
-        { label: "钢球横向位置", value: pos.x, unit: "图宽比" },
-        { label: "钢球纵向位置", value: pos.y, unit: "图高比" },
-        { label: "速度方向", value: deg(Math.atan2(tv.y * 1.5, tv.x)), unit: "°" },
-        { label: "磁力 F", value: 10 * p.field / p.mass, unit: "N" }
+        { label: "钢球横向位置", value: pt.x, unit: "图宽比" },
+        { label: "钢球纵向位置", value: pt.y, unit: "图高比" },
+        { label: "侧向加速度 a", value: 10 * p.field / p.mass, unit: "m/s²" },
+        { label: "飞行时间", value: pt.t, unit: "s" }
       ];
     },
     draw: function (ctx, w, h, p, t) {
       var box = fitImage(ctx, w, h, "ball", "图5.1-3 钢球的运动轨迹");
-      var period = 6 / p.v0;
-      var s = ease((t % period) / period);
-      var def = clamp(0.18 * p.field / p.mass, 0.02, 0.22);
-      var a = { x: 0.425, y: 0.238 }, b = { x: 0.50, y: 0.255 }, c = { x: 0.54, y: 0.32 + def }, d = { x: 0.55, y: 0.50 };
-      var magnet = { x: 0.405, y: 0.425 };
-      drawPath(ctx, box, [{ x: a.x, y: a.y }, { x: 0.752, y: 0.47 }], "rgba(28,126,126,0.55)", 2.2, [7, 6]);
-      var path = [];
-      for (var i = 0; i <= 40; i++) path.push(bez3(a, b, c, d, i / 40));
-      drawPath(ctx, box, path, "rgba(28,126,126,0.9)", 2.6, [7, 6]);
+      var pts = ballTrack(p);
+      var s = ease((t % 6) / 6);
+      var idx = Math.min(pts.length - 1, Math.round(s * (pts.length - 1)));
+      var pos = pts[idx];
 
-      var pos = bez3(a, b, c, d, s);
-      var tv = bez3tan(a, b, c, d, s);
-      var tl = Math.hypot(tv.x * box.w, tv.y * box.h) || 1;
-      var vx = tv.x * box.w / tl, vy = tv.y * box.h / tl;
+      // 无磁力的直线参考（沿初速度方向延长到右侧钢球）
+      var straight = [
+        { x: BALL_A.x, y: BALL_A.y },
+        { x: clamp(BALL_A.x + BALL_SX * p.v0 * 2.6, 0.55, 0.80),
+          y: clamp(BALL_A.y + BALL_SY * BALL_SLOPE * p.v0 * 2.6, 0.40, 0.58) }
+      ];
+      drawPath(ctx, box, straight, "rgba(28,126,126,0.5)", 2.2, [7, 6]);
+      // 磁力作用下的真实轨迹
+      drawPath(ctx, box, pts, "rgba(28,126,126,0.95)", 2.8, [7, 6]);
+
+      // 已走过的轨迹加粗显示
+      drawPath(ctx, box, pts.slice(0, idx + 1), "rgba(16,127,128,1)", 3.6, null);
+
+      // 速度方向（沿轨迹切线）
+      var tvx = pos.vx, tvy = pos.vy;
+      var tl = Math.hypot(tvx * BALL_SX * box.w, tvy * BALL_SY * box.h) || 1;
+      var vx = tvx * BALL_SX * box.w / tl, vy = tvy * BALL_SY * box.h / tl;
       var vl = Math.min(box.w, box.h) * 0.16;
       arrow(ctx, X(box, pos.x), Y(box, pos.y), X(box, pos.x) + vx * vl, Y(box, pos.y) + vy * vl, "#107f80", 2.4, 10, "v");
 
-      var fx = (magnet.x - pos.x) * box.w, fy = (magnet.y - pos.y) * box.h;
-      var fl = Math.hypot(fx, fy) || 1;
-      var flen = Math.min(box.w, box.h) * (0.04 + 0.09 * p.field);
-      arrow(ctx, X(box, pos.x), Y(box, pos.y), X(box, pos.x) + fx / fl * flen, Y(box, pos.y) + fy / fl * flen, "#c1443a", 2.2, 9, "F");
+      // 磁力方向（指向磁铁）
+      if (p.field > 0) {
+        var fx = (BALL_MAGNET.x - pos.x) * box.w, fy = (BALL_MAGNET.y - pos.y) * box.h;
+        var fl = Math.hypot(fx, fy) || 1;
+        var flen = Math.min(box.w, box.h) * (0.04 + 0.10 * p.field);
+        arrow(ctx, X(box, pos.x), Y(box, pos.y), X(box, pos.x) + fx / fl * flen, Y(box, pos.y) + fy / fl * flen, "#c1443a", 2.2, 9, "F");
+      }
+
       demoCircle(ctx, box, pos.x, pos.y, 0.018, "#6f7c84");
       ctx.save();
       ctx.strokeStyle = "rgba(240,176,55,0.9)";
@@ -241,12 +260,38 @@
     }
   };
 
-  /* ---------- 图5.1-4 飞镖的运动轨迹 ---------- */
+  // ---------- 图5.1-4 飞镖的运动轨迹：真实斜抛 + 空气阻力模型 ----------
+  // 从左下花丛抛出，斜向上飞行，轨迹为抛物线；飞镖尖端始终沿速度方向（切线）。
+  var DART_A = { x: 0.27, y: 0.74 };
+  var DART_SX = 0.0883, DART_SY = 0.20;
+  var DART_G = 9.8;
+
+  function dartTrack(p) {
+    var th = p.theta * PI / 180;
+    var vx = p.v0 * Math.cos(th), vy = p.v0 * Math.sin(th);
+    var dragK = p.drag * 0.9;
+    var x = DART_A.x, y = DART_A.y;
+    var dt = 0.01;
+    var pts = [{ x: x, y: y, vx: vx, vy: vy, t: 0 }];
+    var t = 0;
+    for (var i = 0; i < 1200; i++) {
+      vx += -dragK * vx * dt;
+      vy += -DART_G * dt;
+      x += DART_SX * vx * dt;
+      y -= DART_SY * vy * dt;
+      t += dt;
+      pts.push({ x: x, y: y, vx: vx, vy: vy, t: t });
+      if (x > 0.95 || y < 0.04 || y > 0.95 || t > 4) break;
+    }
+    return pts;
+  }
+
   function drawDart(ctx, x, y, angle, scale) {
     ctx.save();
     ctx.translate(x, y);
     ctx.rotate(angle);
     ctx.scale(scale, scale);
+    // 白色拖尾（在尖端后方，-x 方向）
     ctx.fillStyle = "rgba(255,255,255,0.72)";
     ctx.beginPath();
     ctx.moveTo(2, 0);
@@ -260,6 +305,7 @@
     ctx.lineTo(-5, 2.6);
     ctx.closePath();
     ctx.fill();
+    // 镖身
     ctx.fillStyle = "#f3d9e8";
     ctx.beginPath();
     ctx.moveTo(18, 0);
@@ -270,6 +316,7 @@
     ctx.lineTo(-6, 5);
     ctx.closePath();
     ctx.fill();
+    // 镖头（尖端在 +x）
     ctx.fillStyle = "#d94f96";
     ctx.beginPath();
     ctx.moveTo(18, 0);
@@ -285,7 +332,7 @@
     id: "fig514-dart",
     title: "图5.1-4 飞镖的运动轨迹（原图复刻）",
     icon: "飞镖",
-    desc: "在教材照片上复现飞镖抛出后的曲线轨迹，观察飞镖指向与轨迹切线的关系。",
+    desc: "在教材照片上复现飞镖斜抛轨迹：调节初速度、抛射角与空气阻力，轨迹实时重算，飞镖始终沿切线飞行。",
     replica: true,
     params: [
       { key: "v0", label: "抛出速度 v₀", min: 5, max: 20, step: 0.5, value: 12, unit: "m/s" },
@@ -294,39 +341,40 @@
     ],
     formula: "x = v₀cosθ·t　　y = v₀sinθ·t − ½gt²　　v 沿轨迹切线",
     metrics: function (p, t) {
-      var tau = (t % 6) / 6 * 3;
-      var th = p.theta * PI / 180;
-      var vx = p.v0 * Math.cos(th) * (1 - p.drag * tau / 6);
-      var vy = p.v0 * Math.sin(th) - 9.8 * tau;
-      var height = Math.max(0, p.v0 * Math.sin(th) * tau - 4.9 * tau * tau);
+      var pts = dartTrack(p);
+      var s = (t % 6) / 6;
+      var idx = Math.min(pts.length - 1, Math.round(s * (pts.length - 1)));
+      var pt = pts[idx];
+      var height = Math.max(0, (DART_A.y - pt.y) / DART_SY);
       return [
-        { label: "飞行时间", value: tau, unit: "s" },
-        { label: "当前速度", value: Math.hypot(vx, vy), unit: "m/s" },
+        { label: "飞行时间", value: pt.t, unit: "s" },
+        { label: "当前速度", value: Math.hypot(pt.vx, pt.vy), unit: "m/s" },
         { label: "离地高度", value: height, unit: "m" },
-        { label: "速度方向角", value: deg(Math.atan2(-vy, vx)), unit: "°" }
+        { label: "速度方向角", value: deg(Math.atan2(pt.vy, pt.vx)), unit: "°" }
       ];
     },
     draw: function (ctx, w, h, p, t) {
       var box = fitImage(ctx, w, h, "dart", "图5.1-4 飞镖的运动轨迹");
-      var th = p.theta * PI / 180;
-      var a = { x: 0.27, y: 0.74 };
-      var b = { x: 0.43, y: 0.34 + 0.04 * p.drag };
-      var c = { x: 0.70, y: 0.11 + 0.06 * (1 - Math.sin(th)) };
-      var d = { x: 0.88, y: clamp(0.10 - 0.04 * (p.v0 / 20 - 0.5), 0.06, 0.14) };
-      var path = [];
-      for (var i = 0; i <= 36; i++) path.push(bez3(a, b, c, d, i / 36));
-      drawPath(ctx, box, path, "rgba(255,230,245,0.78)", 2.2, [6, 7]);
-      for (var j = 0; j < path.length; j += 5) {
-        dot(ctx, X(box, path[j].x), Y(box, path[j].y), 2.2, "rgba(255,255,255,0.9)");
-      }
+      var pts = dartTrack(p);
       var s = (t % 6) / 6;
-      var pos = bez3(a, b, c, d, s);
-      var tv = bez3tan(a, b, c, d, s);
-      var angle = Math.atan2(tv.y * box.h, tv.x * box.w);
+      var idx = Math.min(pts.length - 1, Math.round(s * (pts.length - 1)));
+      var pos = pts[idx];
+
+      drawPath(ctx, box, pts, "rgba(255,230,245,0.82)", 2.3, [6, 7]);
+      for (var j = 0; j < pts.length; j += 8) {
+        dot(ctx, X(box, pts[j].x), Y(box, pts[j].y), 2.1, "rgba(255,255,255,0.9)");
+      }
+      // 已飞过的轨迹加粗
+      drawPath(ctx, box, pts.slice(0, idx + 1), "rgba(255,255,255,0.95)", 3.2, null);
+
+      // 飞镖尖端沿速度方向：屏幕坐标 dy 向上为负，故用 -vy
+      var sdx = DART_SX * pos.vx;
+      var sdy = -DART_SY * pos.vy;
+      var angle = Math.atan2(sdy * box.h, sdx * box.w);
       arrow(ctx, X(box, pos.x), Y(box, pos.y),
         X(box, pos.x) + Math.cos(angle) * Math.min(box.w, box.h) * 0.09,
         Y(box, pos.y) + Math.sin(angle) * Math.min(box.w, box.h) * 0.09,
-        "#f4d1e3", 2, 9, "v");
+        "rgba(244,209,227,0.95)", 2, 9, "v");
       drawDart(ctx, X(box, pos.x), Y(box, pos.y), angle, clamp(Math.min(box.w, box.h) / 420, 0.55, 1.5));
     }
   };
