@@ -218,74 +218,93 @@
         ctx.restore();
       });
 
-      // ---- 支架 + 弹性金属片 + 小锤（按课本原图形状与配色重绘）----
-      var standX = xB0 - ballR * 2.5;                     // 支架立柱 x
-      var plateX = (xB0 + xA0) / 2;                       // 弹性金属片 x（原图：夹在 B、A 两球之间）
-      var plateTop = releaseY - ballR * 4.6;              // 金属片顶端
-      var plateBot = releaseY + ballR * 0.2;              // 金属片底端
-      // L 形棕色支架（原图：短竖梁在 A 球右侧，横梁在球下方构成实验台，不延伸到地面）
-      var deckY = releaseY + ballR * 1.05;            // 台面贴球底部（原图两球坐在台面上）
+      // ---- 实验装置（严格按课本原图结构）----
+      // 原图：B 球左侧一块很短的竖直挡板、右侧弹性金属片，球下方镂空、被两侧卡住；
+      //       A 球右侧无挡板、下方有平台；小锤击打金属片顶端使其弯曲，从而弹出 A 球、释放 B 球。
+      var deckY = releaseY + ballR * 1.05;              // 球底/平台高度
+      var plateX = xB0 + ballR * 1.18;                  // 弹性金属片 x：紧贴 B 球右侧
+      var plateTopY = releaseY - ballR * 4.7;           // 金属片顶端（小锤击打处）
+      var plateBotY = deckY + ballR * 1.7;              // 金属片底端（固定）
+      // 击打相位：每周期前 0.4s 小锤下摆→击中→回摆，金属片随之弯曲→回弹
+      var hit = 0;
+      if (s.te < 0.4) {
+        var hp = s.te / 0.4;
+        hit = hp < 0.55 ? hp / 0.55 : (1 - hp) / 0.45;  // 0→1→0
+      }
+      var bend = ballR * 0.95 * hit;                    // 金属片顶端向左的弯曲量（击打明显）
+
+      // B 球下方镂空：只画左侧短挡板与向左延伸的底座，不画 B 球下方台面
       ctx.fillStyle = "#b07c46";
-      ctx.fillRect(xA0 + ballR * 1.3, releaseY - ballR * 2.2, ballR * 0.85, deckY - releaseY + ballR * 2.2);
-      ctx.fillRect(standX - ballR * 0.4, deckY, (xA0 - standX) + ballR * 2.6, ballR * 0.9);
-      // 弹性金属片：细长橙黄色竖条，顶部圆角，带高光（原图形状）
+      ctx.fillRect(xB0 - ballR * 1.45, releaseY - ballR * 0.15, ballR * 0.38, ballR * 1.5);
+      ctx.fillRect(xB0 - ballR * 2.4, deckY + ballR * 0.75, ballR * 1.35, ballR * 0.5);
+      // A 球平台：仅 A 球下方（右侧无挡板）
+      ctx.fillRect(plateX + ballR * 0.25, deckY, (xA0 - plateX) + ballR * 2.2, ballR * 0.55);
+
+      // 弹性金属片：底端固定、顶端受击向左弯的细长竖条
       ctx.save();
-      ctx.fillStyle = "#d98c2b";
-      roundRect(ctx, plateX - ballR * 0.28, plateTop, ballR * 0.56, plateBot - plateTop, ballR * 0.28);
+      var topX = plateX - bend;
+      var midX = plateX - bend * 0.45;
+      var w0 = ballR * 0.22;
+      ctx.beginPath();
+      ctx.moveTo(plateX - w0, plateBotY);
+      ctx.quadraticCurveTo(midX - w0, (plateTopY + plateBotY) / 2, topX - w0, plateTopY);
+      ctx.lineTo(topX + w0, plateTopY);
+      ctx.quadraticCurveTo(midX + w0, (plateTopY + plateBotY) / 2, plateX + w0, plateBotY);
+      ctx.closePath();
+      ctx.fillStyle = "#8d949d";
       ctx.fill();
-      ctx.strokeStyle = "#a86a1f";
+      ctx.strokeStyle = "#5e666f";
       ctx.lineWidth = 1;
       ctx.stroke();
-      ctx.fillStyle = "rgba(255,255,255,0.38)";
-      ctx.fillRect(plateX - ballR * 0.17, plateTop + ballR * 0.4, ballR * 0.1, (plateBot - plateTop) - ballR * 0.8);
       ctx.restore();
-      // 原图中金属片右侧的橙色固定夹
-      ctx.fillStyle = "#c17c34";
-      roundRect(ctx, plateX + ballR * 0.6, plateTop + ballR * 0.2, ballR * 0.45, ballR * 1.5, 2);
-      ctx.fill();
-      // 打击方向弧形箭头（原图左上弯 arrow，指向金属片）
+
+      // 打击方向弧形箭头（示意小锤向下击打金属片顶端）
       ctx.save();
       ctx.strokeStyle = "#2b2b2b";
       ctx.lineWidth = 2.2;
       ctx.beginPath();
-      ctx.moveTo(plateX - ballR * 4.4, plateTop - ballR * 2.9);
-      ctx.quadraticCurveTo(plateX - ballR * 3.7, plateTop + ballR * 0.7, plateX - ballR * 0.9, plateTop + ballR * 0.25);
+      ctx.moveTo(plateX - ballR * 4.1, plateTopY - ballR * 3.0);
+      ctx.quadraticCurveTo(plateX - ballR * 3.2, plateTopY - ballR * 0.1, plateX - ballR * 1.1, plateTopY + ballR * 0.2);
       ctx.stroke();
-      var ax = plateX - ballR * 0.9, ay = plateTop + ballR * 0.25;
+      var ax = plateX - ballR * 1.1, ay = plateTopY + ballR * 0.2;
       ctx.fillStyle = "#2b2b2b";
       ctx.beginPath();
       ctx.moveTo(ax, ay);
-      ctx.lineTo(ax - ballR * 0.8, ay - ballR * 0.45);
-      ctx.lineTo(ax - ballR * 0.66, ay + ballR * 0.2);
+      ctx.lineTo(ax - ballR * 0.8, ay - ballR * 0.5);
+      ctx.lineTo(ax - ballR * 0.6, ay + ballR * 0.22);
       ctx.closePath();
       ctx.fill();
       ctx.restore();
-      // 小锤：灰色锤头 + 蓝色高光 + 木柄，每周期开头摆下敲击金属片
-      var swing = s.te < 0.3 ? 1 - s.te / 0.3 : 1;        // 1=抬起，0=敲下
-      var pivotX = plateX - ballR * 3.1;
-      var pivotY = plateTop - ballR * 1.3;
+
+      // 小锤：木柄 + 灰蓝锤头，每周期下摆击打金属片顶端（hit=1 击中，0 抬起）
+      var pivotX = plateX - ballR * 3.0;
+      var pivotY = plateTopY - ballR * 1.2;
+      var hammerAngle = -0.8 + 0.8 * hit;
       ctx.save();
       ctx.translate(pivotX, pivotY);
-      ctx.rotate(-0.6 * swing);
-      ctx.strokeStyle = "#8c6b45";
+      ctx.rotate(hammerAngle);
+      ctx.strokeStyle = "#9a6f42";
       ctx.lineWidth = ballR * 0.3;
       ctx.lineCap = "round";
       ctx.beginPath();
-      ctx.moveTo(-ballR * 1.8, ballR * 0.6);
-      ctx.lineTo(ballR * 0.15, 0);
+      ctx.moveTo(0, 0);
+      ctx.lineTo(ballR * 2.0, ballR * 0.65);
       ctx.stroke();
-      ctx.fillStyle = "#98a3ad";
-      roundRect(ctx, -ballR * 0.2, -ballR * 0.62, ballR * 2.0, ballR * 1.24, ballR * 0.3);
+      ctx.save();
+      ctx.translate(ballR * 2.05, ballR * 0.7);
+      ctx.fillStyle = "#9aa6b2";
+      roundRect(ctx, -ballR * 0.5, -ballR * 0.6, ballR * 1.3, ballR * 1.2, ballR * 0.25);
       ctx.fill();
-      ctx.strokeStyle = "#6b7681";
+      ctx.strokeStyle = "#69747f";
       ctx.lineWidth = 1.2;
       ctx.stroke();
       ctx.fillStyle = "#5b8fb5";
-      roundRect(ctx, ballR * 0.15, -ballR * 0.5, ballR * 0.5, ballR * 1.0, ballR * 0.2);
+      roundRect(ctx, ballR * 0.22, -ballR * 0.5, ballR * 0.42, ballR * 1.0, ballR * 0.15);
       ctx.fill();
       ctx.restore();
-      tag(ctx, "小锤", plateX - ballR * 4.5, plateTop - ballR * 2.6, "#6b7681");
-      tag(ctx, "弹性金属片", plateX + ballR * 1.3, plateTop + ballR * 1.1, "#a86a1f");
+      ctx.restore();
+      tag(ctx, "小锤", plateX - ballR * 4.6, plateTopY - ballR * 2.7, "#6b7681");
+      tag(ctx, "弹性金属片", plateX + ballR * 1.0, plateTopY + ballR * 1.0, "#a86a1f");
 
       // ---- 起点虚影（释放位置）----
       ball(ctx, xA0, releaseY, ballR, "rgba(16,127,128,0.5)", null, true);
