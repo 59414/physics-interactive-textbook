@@ -393,6 +393,8 @@
         state.params[key] = v;
         range.value = v;
         number.value = v;
+        // 参数变更立即刷新读数，不依赖动画帧（暂停或无头环境下同样生效）。
+        if (state.demoId && DEMO_MAP[state.demoId]) updateMetrics(DEMO_MAP[state.demoId]);
       }
       range.addEventListener("input", function () { set(range.value); });
       number.addEventListener("change", function () { set(number.value); });

@@ -3,9 +3,11 @@
 
   // 必修第二册第五章第2节（书内第6页 / PDF 第11页）图5.2-1「蜡块的运动」精修动画。
   // 对标第4页钢球/飞镖标准：真实物理模型 + 参数驱动 + 矢量随动 + 读数同源。
-  // 物理模型：玻璃管相对地面水平匀速 vx；蜡块相对管竖直匀速 vy。
-  //   蜡块相对地面：匀速直线运动 v=(vx, vy)，x=vx·t，y=vy·t，
-  //   合速度 v=√(vx²+vy²)，合位移 s=√(x²+y²)，三加速度均为 0。
+  // 物理模型：玻璃管相对地面水平匀变速（初速 vx、加速度 ax）；
+  //   蜡块相对管竖直匀变速（初速 vy、加速度 ay）。
+  //   蜡块相对地面：x = vₓ₀t + ½aₓt²，y = vᵧ₀t + ½aᵧt²，
+  //   瞬时速度 (vₓ₀+aₓt, vᵧ₀+aᵧt)，合速度 v=√(vₓ²+vᵧ²)，合位移 s=√(x²+y²)，
+  //   合加速度 a=√(aₓ²+aᵧ²)。ax=ay=0 时退化为教材图5.2-1的匀速合成。
   // 教材原图为四阶段拼图（含静态蜡块与矢量标注），故采用矢量精细绘制单一动态场景，
   //   风格对齐教材（浅蓝管身、灰色管塞、红色蜡块、青色分速度、粉色合速度）。
 
@@ -19,26 +21,54 @@
   // 水平可走距离（占画面高度的比例），用于保证管始终在画面内循环。
   var H_TRAVEL = 0.55;
 
+  // 匀变速运动首次达到位移 d 的正时刻；若达不到返回 Infinity。
+  // 位移方程 d(t) = v·t + ½·a·t²
+  function timeToReach(v, a, d) {
+    if (d <= 1e-9) return 0;
+    if (Math.abs(a) < 1e-9) return v > 0 ? d / v : Infinity;
+    var disc = v * v + 2 * a * d;
+    if (disc < 0) return Infinity;
+    var sq = Math.sqrt(disc);
+    var cands = [];
+    var t1 = (-v + sq) / a, t2 = (-v - sq) / a;
+    if (t1 > 1e-6) cands.push(t1);
+    if (t2 > 1e-6) cands.push(t2);
+    if (!cands.length) return Infinity;
+    if (a < 0) {
+      // a<0 时位移先增后减；若峰值都到不了 d，则永不达到。
+      var tPeak = -v / a;
+      var peak = v * tPeak + 0.5 * a * tPeak * tPeak;
+      if (tPeak > 0 && peak < d - 1e-9) return Infinity;
+    }
+    return Math.min.apply(null, cands);
+  }
+
+  // 循环周期：取水平到达边界与竖直到达管顶的较小时间，保证画面首尾连续。
   function period(p) {
-    var tVert = p.tubeLen / p.vy;              // 蜡块升满管所需时间
-    var tHoriz = H_TRAVEL / (p.vx * PPM);      // 管走到画面边界所需时间
-    return Math.max(0.6, Math.min(tVert, tHoriz));
+    var tH = timeToReach(p.vx, p.ax || 0, H_TRAVEL / PPM);
+    var tV = timeToReach(p.vy, p.ay || 0, p.tubeLen);
+    var T = Math.min(tH, tV);
+    if (!isFinite(T)) T = H_TRAVEL / (PPM * Math.max(p.vx, 0.05));
+    return clamp(T, 0.6, 8);
   }
 
   // 物理状态：draw 与 metrics 共用，保证读数与画面同源。
+  // 水平：管相对地面匀变速；竖直：蜡块相对管匀变速。
   function phys(p, tGlobal) {
     var T = period(p);
     var te = ((tGlobal % T) + T) % T;
-    var x = p.vx * te;
-    var y = Math.min(p.vy * te, p.tubeLen);
-    var vx = p.vx, vy = p.vy;
+    var ax = p.ax || 0, ay = p.ay || 0;
+    var x = p.vx * te + 0.5 * ax * te * te;
+    var y = clamp(p.vy * te + 0.5 * ay * te * te, 0, p.tubeLen);
+    var vx = p.vx + ax * te;
+    var vy = p.vy + ay * te;
     return {
       te: te, T: T,
       x: x, y: y,
       vx: vx, vy: vy,
       v: Math.hypot(vx, vy),
       s: Math.hypot(x, y),
-      ax: 0, ay: 0, a: 0,
+      ax: ax, ay: ay, a: Math.hypot(ax, ay),
       theta: Math.atan2(vy, vx) * 180 / PI,
       upFrac: clamp(y / p.tubeLen, 0, 1)
     };
@@ -173,15 +203,17 @@
     id: "fig521-wax",
     title: "图5.2-1 蜡块的运动（原图复刻 · 动态演示）",
     icon: "蜡块",
-    desc: "蜡块随玻璃管向右匀速运动，同时在管内缓慢匀速上升。调节水平速度、上升速度与管长，观察速度、位移、加速度三分量的合成关系；读数与画面同源。",
+    desc: "蜡块随玻璃管向右运动，同时在管内上升。调节两方向的初速度与加速度，观察速度、位移、加速度三组矢量的合成关系；读数与画面同源。加速度置 0 时退化为教材图5.2-1的匀速合成。",
     replica: true,
     params: [
-      { key: "vx", label: "玻璃管水平速度 vₓ", min: 0.1, max: 1.5, step: 0.05, value: 0.6, unit: "m/s" },
-      { key: "vy", label: "蜡块上升速度 vᵧ", min: 0.05, max: 0.8, step: 0.05, value: 0.25, unit: "m/s" },
+      { key: "vx", label: "水平初速度 vₓ₀", min: 0.1, max: 1.5, step: 0.05, value: 0.6, unit: "m/s" },
+      { key: "vy", label: "竖直初速度 vᵧ₀", min: 0.05, max: 0.8, step: 0.05, value: 0.25, unit: "m/s" },
+      { key: "ax", label: "水平加速度 aₓ", min: -0.3, max: 0.6, step: 0.05, value: 0, unit: "m/s²" },
+      { key: "ay", label: "竖直加速度 aᵧ", min: -0.25, max: 0.4, step: 0.05, value: 0, unit: "m/s²" },
       { key: "tubeLen", label: "玻璃管长度 L", min: 0.5, max: 1.4, step: 0.1, value: 1.0, unit: "m" },
       { key: "waxSize", label: "蜡块大小", min: 0.6, max: 1.6, step: 0.1, value: 1.0, unit: "×" }
     ],
-    formula: "x = vₓt　y = vᵧt　v = √(vₓ²+vᵧ²)　s = √(x²+y²)　；两个匀速直线运动的合运动仍是匀速直线运动，aₓ = aᵧ = a合 = 0",
+    formula: "x = vₓ₀t + ½aₓt²　y = vᵧ₀t + ½aᵧt²　vₓ = vₓ₀+aₓt　vᵧ = vᵧ₀+aᵧt　v = √(vₓ²+vᵧ²)　s = √(x²+y²)　a = √(aₓ²+aᵧ²)；aₓ=aᵧ=0 时为匀速合成",
     metrics: function (p, t) {
       var s = phys(p, t);
       return [
@@ -287,27 +319,44 @@
       if (vyPx > 8) arrow(ctx, curX, curY, curX, curY - vyPx, "#2f9e5f", 2.6, 10, "vᵧ");
       arrow(ctx, curX, curY, curX + vxPx, curY - vyPx, "#d94f96", 3, 12, "v");
 
-      // ---- 加速度说明（两个匀速分运动，合加速度为零）----
-      var boxX = w * 0.70, boxY = h * 0.14;
+      // ---- 加速度说明（两方向加速度可调，合加速度 = 矢量和）----
+      var boxX = w * 0.68, boxY = h * 0.13;
+      var boxW = Math.min(250, w - boxX - 6);
       ctx.save();
-      ctx.font = "12px " + FONT;
-      ctx.fillStyle = "rgba(255,255,255,0.92)";
+      ctx.fillStyle = "rgba(255,255,255,0.94)";
       ctx.strokeStyle = "rgba(46,111,104,0.35)";
       ctx.lineWidth = 1;
-      roundRect(ctx, boxX - 14, boxY - 26, Math.min(230, w - boxX - 6), 108, 8);
+      roundRect(ctx, boxX - 14, boxY - 26, boxW, 138, 8);
       ctx.fill();
       ctx.stroke();
       ctx.fillStyle = "#2e6f68";
       ctx.font = "bold 13px " + FONT;
       ctx.textAlign = "left";
+      ctx.textBaseline = "middle";
       ctx.fillText("加速度合成", boxX, boxY - 8);
       ctx.font = "13px " + FONT;
       ctx.fillStyle = "#52606d";
-      ctx.fillText("aₓ = 0　aᵧ = 0　a合 = 0", boxX, boxY + 16);
+      var fmtSigned = function (v) { return (v >= 0 ? "+" : "−") + Math.abs(v).toFixed(2); };
+      ctx.fillText("aₓ = " + fmtSigned(s.ax) + "　aᵧ = " + fmtSigned(s.ay), boxX, boxY + 14);
+      ctx.fillText("a合 = √(aₓ²+aᵧ²) = " + s.a.toFixed(2) + " m/s²", boxX, boxY + 34);
       ctx.font = "11px " + FONT;
       ctx.fillStyle = "#7a8783";
-      ctx.fillText("匀速 + 匀速 = 匀速", boxX, boxY + 40);
-      ctx.fillText("合加速度为零", boxX, boxY + 58);
+      if (s.a < 1e-9) {
+        ctx.fillText("匀速 + 匀速 = 匀速（合加速度为零）", boxX, boxY + 56);
+      } else {
+        ctx.fillText("两个匀变速合成 → 合加速度恒定", boxX, boxY + 56);
+      }
+      // 框内迷你矢量合成示意（青 aₓ / 绿 aᵧ / 粉 a合）
+      var miniX = boxX + 10, miniY = boxY + 98, miniScale = 40;
+      var miniAx = s.ax * miniScale, miniAy = s.ay * miniScale;
+      line(ctx, miniX, miniY, miniX + 66, miniY, "rgba(120,140,150,0.45)", 1, [3, 3]);
+      line(ctx, miniX, miniY, miniX, miniY - 26, "rgba(120,140,150,0.45)", 1, [3, 3]);
+      if (Math.abs(miniAx) > 2)
+        arrow(ctx, miniX, miniY, miniX + miniAx, miniY, "#1a9c9c", 1.5, 5, "aₓ");
+      if (Math.abs(miniAy) > 2)
+        arrow(ctx, miniX, miniY, miniX, miniY - miniAy, "#2f9e5f", 1.5, 5, "aᵧ");
+      if (Math.hypot(miniAx, miniAy) > 3)
+        arrow(ctx, miniX, miniY, miniX + miniAx, miniY - miniAy, "#d94f96", 2, 7, "a");
       ctx.restore();
 
       // 图例
