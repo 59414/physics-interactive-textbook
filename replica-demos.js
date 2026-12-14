@@ -2,7 +2,7 @@
   "use strict";
 
   // 必修第二册第五章第1节第3页（PDF 第9页、书内第4页）原图复刻动画。
-  // 静态底图直接取自 PDF 高清裁图，动态层沿原图版面坐标绘制。
+  // 静态底图取自 PDF 高清裁图并清理掉印刷虚线与静态钢球，动态层沿原图版面坐标绘制。
   // 轨迹由真实物理方程数值积分得到，参数真实驱动轨迹几何，读数与画面同源。
 
   var PI = Math.PI;
@@ -27,7 +27,7 @@
     IMG[key] = im;
   }
 
-  load("ball", "fig-5-1-3-ball.png");
+  load("ball", "fig-5-1-3-ball-clean.png");   // 清理版：无印刷虚线、无静态钢球
   load("dart", "fig-5-1-4-dart.png");
 
   function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
@@ -147,6 +147,20 @@
     ctx.restore();
   }
 
+  function roundRect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.lineTo(x + w - r, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+    ctx.lineTo(x + w, y + h - r);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    ctx.lineTo(x + r, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+    ctx.lineTo(x, y + r);
+    ctx.quadraticCurveTo(x, y, x + r, y);
+    ctx.closePath();
+  }
+
   function drawPath(ctx, box, points, color, width, dash) {
     if (points.length < 2) return;
     ctx.save();
@@ -164,18 +178,21 @@
     dot(ctx, X(box, x), Y(box, y), Math.max(4, r * Math.min(box.w, box.h)), fill, "#ffffff");
   }
 
-  // ---------- 图5.1-3 钢球的运动轨迹：侧向恒力（类平抛）模型 ----------
-  // 无磁力：钢球沿斜槽出口方向做匀速直线运动，到达右侧钢球。
-  // 有磁力：受指向下方磁铁的恒定侧向力，轨迹为类抛物线，磁力越强/质量越小/初速越小，偏转越大。
-  var BALL_A = { x: 0.415, y: 0.255 }; // 斜槽出口（紧贴凹槽末端）
-  var BALL_MAGNET = { x: 0.42, y: 0.45 }; // 磁铁
-  var BALL_SX = 0.10, BALL_SY = 0.10;  // 图宽/图高方向标度
-  var BALL_SLOPE = 0.71;               // 无磁力时主方向斜率（指向右侧钢球）
+  // ---------- 图5.1-3 钢球的运动轨迹：斜槽滚下 + 侧向恒力（类平抛）模型 ----------
+  // 阶段1：钢球从斜槽顶端由静止滚下，沿槽加速到出口。
+  // 阶段2：无磁力沿出口方向匀速直线；有磁力受侧向恒力，轨迹为类抛物线。
+  var CHUTE_TOP = { x: 0.30, y: 0.135 };   // 斜槽顶端（原静态球位置）
+  var BALL_A = { x: 0.415, y: 0.255 };     // 斜槽出口
+  var BALL_MAGNET = { x: 0.42, y: 0.45 };  // 磁铁
+  var BALL_SX = 0.10, BALL_SY = 0.10;      // 图宽/图高方向标度
+  var BALL_SLOPE = 0.71;                   // 无磁力时主方向斜率
+  var BALL_CYCLE = 8;                      // 动画周期（秒）
+  var BALL_ROLL_FRAC = 0.22;               // 滚下阶段占比
 
   function ballTrack(p) {
     var x = BALL_A.x, y = BALL_A.y;
     var vx = p.v0, vy = BALL_SLOPE * p.v0;
-    var acc = 4.5 * (p.field / p.mass); // 侧向磁力加速度 a = F/m
+    var acc = 4.5 * (p.field / p.mass);
     var dt = 0.02;
     var pts = [{ x: x, y: y, vx: vx, vy: vy, t: 0 }];
     var t = 0;
@@ -190,23 +207,51 @@
     return pts;
   }
 
+  function ballRoll(u) {
+    var e = Math.pow(clamp(u, 0, 1), 1.6);  // 沿槽加速下滑
+    return {
+      x: CHUTE_TOP.x + (BALL_A.x - CHUTE_TOP.x) * e,
+      y: CHUTE_TOP.y + (BALL_A.y - CHUTE_TOP.y) * e,
+      vx: 1,
+      vy: (BALL_A.y - CHUTE_TOP.y) / (BALL_A.x - CHUTE_TOP.x),
+      t: 0
+    };
+  }
+
+  function ballState(p, time) {
+    var s = (time % BALL_CYCLE) / BALL_CYCLE;
+    if (s < BALL_ROLL_FRAC) {
+      return { rolling: true, rollU: s / BALL_ROLL_FRAC, pos: ballRoll(s / BALL_ROLL_FRAC), pts: null, idx: -1 };
+    }
+    var pts = ballTrack(p);
+    var travel = (s - BALL_ROLL_FRAC) / (1 - BALL_ROLL_FRAC);
+    var idx = Math.min(pts.length - 1, Math.round(travel * (pts.length - 1)));
+    return { rolling: false, rollU: 1, pos: pts[idx], pts: pts, idx: idx };
+  }
+
   var ball = {
     id: "fig513-ball",
     title: "图5.1-3 钢球的运动轨迹（原图复刻）",
     icon: "钢球",
-    desc: "在教材原图上演示钢球受侧向磁力后偏离直线：调节初速度、磁力强弱与质量，轨迹实时重算。",
+    desc: "钢球先从斜槽上端滚下，再在桌面受侧向磁力偏离直线：调节初速度、磁力与质量，轨迹实时重算。",
     replica: true,
     params: [
       { key: "v0", label: "初速度 v₀", min: 0.4, max: 2, step: 0.1, value: 1.2, unit: "m/s" },
       { key: "field", label: "磁力强弱 F", min: 0, max: 1, step: 0.05, value: 0.65, unit: "相对值" },
       { key: "mass", label: "钢球质量 m", min: 0.5, max: 2, step: 0.1, value: 1, unit: "kg" }
     ],
-    formula: "垂直初速度方向受力：x = v₀t，y = ½(F/m)t²　，故偏转量 ∝ F/(m·v₀²)",
+    formula: "沿槽滚下后：垂直初速度方向受力 x = v₀t，y = ½(F/m)t²　，故偏转量 ∝ F/(m·v₀²)",
     metrics: function (p, t) {
-      var pts = ballTrack(p);
-      var s = ease((t % 6) / 6);
-      var idx = Math.min(pts.length - 1, Math.round(s * (pts.length - 1)));
-      var pt = pts[idx];
+      var st = ballState(p, t);
+      if (st.rolling) {
+        return [
+          { label: "沿槽下滑进度", value: st.rollU, unit: "" },
+          { label: "钢球横向位置", value: st.pos.x, unit: "图宽比" },
+          { label: "钢球纵向位置", value: st.pos.y, unit: "图高比" },
+          { label: "侧向加速度 a", value: 10 * p.field / p.mass, unit: "m/s²" }
+        ];
+      }
+      var pt = st.pos;
       return [
         { label: "钢球横向位置", value: pt.x, unit: "图宽比" },
         { label: "钢球纵向位置", value: pt.y, unit: "图高比" },
@@ -216,37 +261,35 @@
     },
     draw: function (ctx, w, h, p, t) {
       var box = fitImage(ctx, w, h, "ball", "图5.1-3 钢球的运动轨迹");
-      var pts = ballTrack(p);
-      var s = ease((t % 6) / 6);
-      var idx = Math.min(pts.length - 1, Math.round(s * (pts.length - 1)));
-      var pos = pts[idx];
+      var st = ballState(p, t);
+      var pos = st.pos;
 
-      // 无磁力的直线参考（沿初速度方向延长到右侧钢球）
-      var straight = [
-        { x: BALL_A.x, y: BALL_A.y },
-        { x: clamp(BALL_A.x + BALL_SX * p.v0 * 2.6, 0.55, 0.80),
-          y: clamp(BALL_A.y + BALL_SY * BALL_SLOPE * p.v0 * 2.6, 0.40, 0.58) }
-      ];
-      drawPath(ctx, box, straight, "rgba(28,126,126,0.5)", 2.2, [7, 6]);
-      // 磁力作用下的真实轨迹
-      drawPath(ctx, box, pts, "rgba(28,126,126,0.95)", 2.8, [7, 6]);
+      if (!st.rolling) {
+        var pts = st.pts, idx = st.idx;
+        // 无磁力的直线参考（沿初速度方向延长）
+        var straight = [
+          { x: BALL_A.x, y: BALL_A.y },
+          { x: clamp(BALL_A.x + BALL_SX * p.v0 * 2.6, 0.55, 0.80),
+            y: clamp(BALL_A.y + BALL_SY * BALL_SLOPE * p.v0 * 2.6, 0.40, 0.58) }
+        ];
+        drawPath(ctx, box, straight, "rgba(28,126,126,0.5)", 2.2, [7, 6]);
+        drawPath(ctx, box, pts, "rgba(28,126,126,0.95)", 2.8, [7, 6]);
+        drawPath(ctx, box, pts.slice(0, idx + 1), "rgba(16,127,128,1)", 3.6, null);
 
-      // 已走过的轨迹加粗显示
-      drawPath(ctx, box, pts.slice(0, idx + 1), "rgba(16,127,128,1)", 3.6, null);
+        var tl = Math.hypot(pos.vx * BALL_SX * box.w, pos.vy * BALL_SY * box.h) || 1;
+        var vx = pos.vx * BALL_SX * box.w / tl, vy = pos.vy * BALL_SY * box.h / tl;
+        var vl = Math.min(box.w, box.h) * 0.16;
+        arrow(ctx, X(box, pos.x), Y(box, pos.y), X(box, pos.x) + vx * vl, Y(box, pos.y) + vy * vl, "#107f80", 2.4, 10, "v");
 
-      // 速度方向（沿轨迹切线）
-      var tvx = pos.vx, tvy = pos.vy;
-      var tl = Math.hypot(tvx * BALL_SX * box.w, tvy * BALL_SY * box.h) || 1;
-      var vx = tvx * BALL_SX * box.w / tl, vy = tvy * BALL_SY * box.h / tl;
-      var vl = Math.min(box.w, box.h) * 0.16;
-      arrow(ctx, X(box, pos.x), Y(box, pos.y), X(box, pos.x) + vx * vl, Y(box, pos.y) + vy * vl, "#107f80", 2.4, 10, "v");
-
-      // 磁力方向（指向磁铁）
-      if (p.field > 0) {
-        var fx = (BALL_MAGNET.x - pos.x) * box.w, fy = (BALL_MAGNET.y - pos.y) * box.h;
-        var fl = Math.hypot(fx, fy) || 1;
-        var flen = Math.min(box.w, box.h) * (0.04 + 0.10 * p.field);
-        arrow(ctx, X(box, pos.x), Y(box, pos.y), X(box, pos.x) + fx / fl * flen, Y(box, pos.y) + fy / fl * flen, "#c1443a", 2.2, 9, "F");
+        if (p.field > 0) {
+          var fx = (BALL_MAGNET.x - pos.x) * box.w, fy = (BALL_MAGNET.y - pos.y) * box.h;
+          var fl = Math.hypot(fx, fy) || 1;
+          var flen = Math.min(box.w, box.h) * (0.04 + 0.10 * p.field);
+          arrow(ctx, X(box, pos.x), Y(box, pos.y), X(box, pos.x) + fx / fl * flen, Y(box, pos.y) + fy / fl * flen, "#c1443a", 2.2, 9, "F");
+        }
+        tag(ctx, "离开斜槽后受磁力偏转", X(box, 0.52), Y(box, 0.62), "#107f80");
+      } else {
+        tag(ctx, "钢球沿斜槽滚下", X(box, 0.44), Y(box, 0.08), "#107f80");
       }
 
       demoCircle(ctx, box, pos.x, pos.y, 0.018, "#6f7c84");
@@ -268,7 +311,6 @@
 
   function dartTrack(p) {
     var th = p.theta * PI / 180;
-    // 从右上向左下抛出：vx<0（向左），vy>0（向下），再受重力向下加速
     var vx = -p.v0 * Math.cos(th), vy = p.v0 * Math.sin(th);
     var dragK = p.drag * 0.15;
     var x = DART_A.x, y = DART_A.y;
@@ -288,12 +330,10 @@
   }
 
   function drawDart(ctx, x, y, angle, scale) {
-    // 局部 +x 为飞行方向：白色细长部分是针尖（在前），粉色宽大部分是尾翼（在后）
     ctx.save();
     ctx.translate(x, y);
     ctx.rotate(angle);
     ctx.scale(scale, scale);
-    // 白色细长针尖（沿 +x 指向运动方向）
     ctx.fillStyle = "rgba(255,255,255,0.88)";
     ctx.beginPath();
     ctx.moveTo(34, 0);
@@ -301,7 +341,6 @@
     ctx.lineTo(-2, 2.4);
     ctx.closePath();
     ctx.fill();
-    // 粉色宽大尾翼（在后方 -x）
     ctx.fillStyle = "#f3d9e8";
     ctx.beginPath();
     ctx.moveTo(2, 0);
@@ -323,18 +362,61 @@
     ctx.restore();
   }
 
+  function drawGravityPanel(ctx, box, pos) {
+    // 左上角空白区半透明分析框（飞镖轨迹从右上到左下，左上无遮挡）
+    var pw = clamp(box.w * 0.40, 250, 360);
+    var ph = clamp(box.h * 0.44, 210, 310);
+    var x0 = box.x + 14;
+    var y0 = box.y + 28;
+    ctx.save();
+    roundRect(ctx, x0, y0, pw, ph, 10);
+    ctx.fillStyle = "rgba(255,252,247,0.94)";
+    ctx.fill();
+    ctx.strokeStyle = "rgba(217,79,150,0.5)";
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    ctx.fillStyle = "#b23b7a";
+    ctx.font = "bold 14px " + FONT;
+    ctx.textAlign = "left";
+    ctx.textBaseline = "top";
+    ctx.fillText("重力分析", x0 + 14, y0 + 12);
+
+    var cx = x0 + pw * 0.46, cy = y0 + ph * 0.38;
+    var sc = Math.min(pw, ph) * 0.17;
+    var vx = pos.vx, vy = pos.vy;
+    var vl = Math.hypot(vx, vy) || 1;
+    // 速度 v（沿切线，左下方向）
+    arrow(ctx, cx, cy, cx + vx / vl * sc * 1.7, cy + vy / vl * sc * 1.7, "#d94f96", 2.6, 10, "v");
+    // 重力 mg（竖直向下）
+    arrow(ctx, cx, cy, cx, cy + sc * 1.7, "#2f7d46", 2.6, 10, "mg");
+    // 虚线分量
+    line(ctx, cx + vx / vl * sc * 1.7, cy, cx + vx / vl * sc * 1.7, cy + vy / vl * sc * 1.7, "rgba(120,120,120,0.55)", 1.4, [4, 4]);
+    line(ctx, cx, cy + vy / vl * sc * 1.7, cx + vx / vl * sc * 1.7, cy + vy / vl * sc * 1.7, "rgba(120,120,120,0.55)", 1.4, [4, 4]);
+    var mag = Math.hypot(vx, vy);
+    dot(ctx, cx, cy, 4.5, "#d94f96", "#ffffff");
+
+    ctx.fillStyle = "#4a4a4a";
+    ctx.font = "12px " + FONT;
+    ctx.fillText("g = 9.8 m/s²（竖直向下）", x0 + 14, y0 + ph - 76);
+    ctx.fillText("v = " + mag.toFixed(1) + " m/s　vₓ = " + vx.toFixed(1), x0 + 14, y0 + ph - 58);
+    ctx.fillText("vᵧ = " + vy.toFixed(1) + " m/s", x0 + 14, y0 + ph - 40);
+    ctx.fillText("vᵧ = vᵧ₀ + gt（重力只改变竖直分量）", x0 + 14, y0 + ph - 22);
+    ctx.restore();
+  }
+
   var dart = {
     id: "fig514-dart",
     title: "图5.1-4 飞镖的运动轨迹（原图复刻）",
     icon: "飞镖",
-    desc: "从右上向左下复现飞镖斜抛轨迹（从上往下，镖头扎入花丛）：调节初速度、抛射角与空气阻力，轨迹实时重算。",
+    desc: "从右上向左下复现飞镖斜抛轨迹（从上往下，镖头扎入花丛）：调节初速度、抛射角与空气阻力，轨迹实时重算，并附重力分析图。",
     replica: true,
     params: [
       { key: "v0", label: "抛出速度 v₀", min: 5, max: 20, step: 0.5, value: 12, unit: "m/s" },
       { key: "theta", label: "抛射角 θ", min: 8, max: 45, step: 1, value: 18, unit: "°" },
       { key: "drag", label: "空气阻力", min: 0, max: 0.8, step: 0.05, value: 0.15, unit: "相对值" }
     ],
-    formula: "x = x₀ − v₀cosθ·t　　y = y₀ + v₀sinθ·t + ½gt²　　v 沿切线（从上往下）",
+    formula: "x = x₀ − v₀cosθ·t　　y = y₀ + v₀sinθ·t + ½gt²　　vᵧ = vᵧ₀ + gt",
     metrics: function (p, t) {
       var pts = dartTrack(p);
       var s = (t % 6) / 6;
@@ -345,7 +427,7 @@
         { label: "飞行时间", value: pt.t, unit: "s" },
         { label: "当前速度", value: Math.hypot(pt.vx, pt.vy), unit: "m/s" },
         { label: "下落距离", value: drop, unit: "m" },
-        { label: "速度方向角", value: deg(Math.atan2(pt.vy, pt.vx)), unit: "°" }
+        { label: "竖直分速度 vᵧ", value: pt.vy, unit: "m/s" }
       ];
     },
     draw: function (ctx, w, h, p, t) {
@@ -359,10 +441,8 @@
       for (var j = 0; j < pts.length; j += 8) {
         dot(ctx, X(box, pts[j].x), Y(box, pts[j].y), 2.1, "rgba(255,255,255,0.9)");
       }
-      // 已飞过的轨迹加粗
       drawPath(ctx, box, pts.slice(0, idx + 1), "rgba(255,255,255,0.95)", 3.2, null);
 
-      // 镖头（针尖）沿速度方向：vx<0 向左、vy>0 向下（屏幕 y 增大即向下）
       var sdx = DART_SX * pos.vx;
       var sdy = DART_SY * pos.vy;
       var angle = Math.atan2(sdy * box.h, sdx * box.w);
@@ -371,6 +451,8 @@
         Y(box, pos.y) + Math.sin(angle) * Math.min(box.w, box.h) * 0.09,
         "rgba(244,209,227,0.95)", 2, 9, "v");
       drawDart(ctx, X(box, pos.x), Y(box, pos.y), angle, clamp(Math.min(box.w, box.h) / 420, 0.55, 1.5));
+
+      drawGravityPanel(ctx, box, pos);
     }
   };
 
