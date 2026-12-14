@@ -13,6 +13,7 @@
   var ctx = canvas.getContext("2d");
   var stage = document.getElementById("labStage");
   var paramList = document.getElementById("paramList");
+  var extraTools = document.getElementById("extraTools");
   var metricList = document.getElementById("metricList");
   var toastEl = document.getElementById("toast");
 
@@ -369,6 +370,23 @@
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
 
+  // 部分实验（如描迹实验）需要在工具栏放置自定义按钮：记录 / 清除记录等。
+  function renderDemoActions(demo) {
+    extraTools.innerHTML = "";
+    if (!demo.actions || !demo.actions.length) return;
+    demo.actions.forEach(function (a) {
+      var btn = document.createElement("button");
+      btn.className = "tool-btn" + (a.primary ? " primary" : "");
+      btn.type = "button";
+      btn.textContent = a.label;
+      btn.addEventListener("click", function () {
+        if (typeof a.onClick === "function") a.onClick(state.params, state.t);
+        updateMetrics(demo);
+      });
+      extraTools.appendChild(btn);
+    });
+  }
+
   function renderParams(demo) {
     paramList.innerHTML = demo.params.map(function (p) {
       var val = state.params[p.key];
@@ -441,6 +459,7 @@
     document.getElementById("formulaBox").textContent = demo.formula;
     document.getElementById("stageOverlay").innerHTML = "<b>" + demo.title + "</b>拖动下方滑块，观察物理量如何改变运动过程";
     document.getElementById("playBtn").textContent = "⏸ 暂停";
+    renderDemoActions(demo);
     renderParams(demo);
     updateMetrics(demo);
     modal.hidden = false;
@@ -455,6 +474,7 @@
   function closeLab() {
     state.demoId = null;
     cancelAnimationFrame(state.raf);
+    extraTools.innerHTML = "";
     modal.hidden = true;
     document.body.style.overflow = "";
     if (document.fullscreenElement) document.exitFullscreen().catch(function () {});

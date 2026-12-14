@@ -552,6 +552,9 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
   font-size: 12px;
 }
 .tool-btn:hover { background: rgba(255, 255, 255, 0.18); }
+.tool-btn.primary { background: #2f9e8f; border-color: #2f9e8f; color: #fff; }
+.tool-btn.primary:hover { background: #27b3a1; }
+.extra-tools { display: inline-flex; gap: 6px; }
 .speed-control { display: flex; align-items: center; gap: 8px; }
 .speed-control input { width: 92px; accent-color: #7fc4ff; }
 .speed-control span { min-width: 34px; font-family: Georgia, serif; }
