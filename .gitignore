@@ -1,4 +1,5 @@
 # 教材 PDF 与由其渲染的原页图像属于版权材料，仅在本机使用，不纳入版本库
 book-pages/
 *.pdf
+physics-interactive-textbook.bundle
 .DS_Store
