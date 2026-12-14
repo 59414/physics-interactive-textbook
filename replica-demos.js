@@ -196,8 +196,8 @@
     metrics: function (p, t) {
       var period = 6 / p.v0;
       var s = ease((t % period) / period);
-      var def = clamp(0.12 + 0.28 * p.field / p.mass, 0.06, 0.5);
-      var a = { x: 0.425, y: 0.238 }, b = { x: 0.56, y: 0.26 }, c = { x: 0.46, y: 0.3 + def }, d = { x: 0.752, y: 0.47 };
+      var def = clamp(0.18 * p.field / p.mass, 0.02, 0.22);
+      var a = { x: 0.425, y: 0.238 }, b = { x: 0.50, y: 0.255 }, c = { x: 0.54, y: 0.32 + def }, d = { x: 0.55, y: 0.50 };
       var pos = bez3(a, b, c, d, s);
       var tv = bez3tan(a, b, c, d, s);
       return [
@@ -211,13 +211,13 @@
       var box = fitImage(ctx, w, h, "ball", "图5.1-3 钢球的运动轨迹");
       var period = 6 / p.v0;
       var s = ease((t % period) / period);
-      var def = clamp(0.12 + 0.28 * p.field / p.mass, 0.06, 0.5);
-      var a = { x: 0.425, y: 0.238 }, b = { x: 0.56, y: 0.26 }, c = { x: 0.46, y: 0.3 + def }, d = { x: 0.752, y: 0.47 };
+      var def = clamp(0.18 * p.field / p.mass, 0.02, 0.22);
+      var a = { x: 0.425, y: 0.238 }, b = { x: 0.50, y: 0.255 }, c = { x: 0.54, y: 0.32 + def }, d = { x: 0.55, y: 0.50 };
       var magnet = { x: 0.405, y: 0.425 };
+      drawPath(ctx, box, [{ x: a.x, y: a.y }, { x: 0.752, y: 0.47 }], "rgba(28,126,126,0.55)", 2.2, [7, 6]);
       var path = [];
       for (var i = 0; i <= 40; i++) path.push(bez3(a, b, c, d, i / 40));
-      drawPath(ctx, box, path, "rgba(28,126,126,0.85)", 2.6, [7, 6]);
-      line(ctx, X(box, a.x), Y(box, a.y), X(box, d.x), Y(box, d.y), "rgba(90,100,100,0.45)", 1.4, [5, 6]);
+      drawPath(ctx, box, path, "rgba(28,126,126,0.9)", 2.6, [7, 6]);
 
       var pos = bez3(a, b, c, d, s);
       var tv = bez3tan(a, b, c, d, s);
@@ -238,7 +238,6 @@
       ctx.arc(X(box, pos.x), Y(box, pos.y), Math.max(8, Math.min(box.w, box.h) * 0.028), 0, PI * 2);
       ctx.stroke();
       ctx.restore();
-      tag(ctx, "F ⊥ v → 改变方向", X(box, 0.54), Y(box, 0.18), "#c1443a");
     }
   };
 
@@ -248,6 +247,19 @@
     ctx.translate(x, y);
     ctx.rotate(angle);
     ctx.scale(scale, scale);
+    ctx.fillStyle = "rgba(255,255,255,0.72)";
+    ctx.beginPath();
+    ctx.moveTo(2, 0);
+    ctx.lineTo(-36, 0);
+    ctx.lineTo(-5, -2.6);
+    ctx.closePath();
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(2, 0);
+    ctx.lineTo(-36, 0);
+    ctx.lineTo(-5, 2.6);
+    ctx.closePath();
+    ctx.fill();
     ctx.fillStyle = "#f3d9e8";
     ctx.beginPath();
     ctx.moveTo(18, 0);
@@ -297,13 +309,10 @@
     draw: function (ctx, w, h, p, t) {
       var box = fitImage(ctx, w, h, "dart", "图5.1-4 飞镖的运动轨迹");
       var th = p.theta * PI / 180;
-      var lift = clamp(0.55 * Math.sin(th) * p.v0 / 15, 0.12, 0.62);
-      var endX = clamp(0.3 + 0.032 * p.v0 * (1 - 0.35 * p.drag), 0.48, 0.86);
-      var endY = clamp(0.72 - lift, 0.08, 0.55);
-      var a = { x: 0.28, y: 0.72 };
-      var b = { x: 0.3 + 0.13 * (1 - 0.3 * p.drag), y: 0.7 - 0.58 * Math.sin(th) };
-      var c = { x: endX - 0.09, y: endY - 0.02 };
-      var d = { x: endX, y: endY };
+      var a = { x: 0.27, y: 0.74 };
+      var b = { x: 0.43, y: 0.34 + 0.04 * p.drag };
+      var c = { x: 0.70, y: 0.11 + 0.06 * (1 - Math.sin(th)) };
+      var d = { x: 0.88, y: clamp(0.10 - 0.04 * (p.v0 / 20 - 0.5), 0.06, 0.14) };
       var path = [];
       for (var i = 0; i <= 36; i++) path.push(bez3(a, b, c, d, i / 36));
       drawPath(ctx, box, path, "rgba(255,230,245,0.78)", 2.2, [6, 7]);
@@ -319,7 +328,6 @@
         Y(box, pos.y) + Math.sin(angle) * Math.min(box.w, box.h) * 0.09,
         "#f4d1e3", 2, 9, "v");
       drawDart(ctx, X(box, pos.x), Y(box, pos.y), angle, clamp(Math.min(box.w, box.h) / 420, 0.55, 1.5));
-      tag(ctx, "飞镖指向 ≈ 速度方向", X(box, 0.11), Y(box, 0.09), "#d94f96");
     }
   };
 
