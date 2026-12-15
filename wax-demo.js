@@ -218,12 +218,12 @@
     },
     onReset: function () { ghosts.length = 0; },
     params: [
-      { key: "vx", label: "水平初速度 vₓ₀", min: 0.1, max: 1.5, step: 0.05, value: 0.6, unit: "m/s" },
-      { key: "vy", label: "竖直初速度 vᵧ₀", min: 0.05, max: 0.8, step: 0.05, value: 0.25, unit: "m/s" },
-      { key: "ax", label: "水平加速度 aₓ", min: -0.3, max: 0.6, step: 0.05, value: 0, unit: "m/s²" },
-      { key: "ay", label: "竖直加速度 aᵧ", min: -0.25, max: 0.4, step: 0.05, value: 0, unit: "m/s²" },
-      { key: "tubeLen", label: "玻璃管长度 L", min: 0.5, max: 1.4, step: 0.1, value: 1.0, unit: "m" },
-      { key: "waxSize", label: "蜡块大小", min: 0.6, max: 1.6, step: 0.1, value: 1.0, unit: "×" }
+      { key: "vx", label: "水平初速度 vₓ₀", min: 0.02, max: 3.3, step: 0.05, value: 0.6, unit: "m/s" },
+      { key: "vy", label: "竖直初速度 vᵧ₀", min: 0.01, max: 1.9, step: 0.05, value: 0.25, unit: "m/s" },
+      { key: "ax", label: "水平加速度 aₓ", min: -0.9, max: 1.8, step: 0.05, value: 0, unit: "m/s²" },
+      { key: "ay", label: "竖直加速度 aᵧ", min: -0.75, max: 1.2, step: 0.05, value: 0, unit: "m/s²" },
+      { key: "tubeLen", label: "玻璃管长度 L", min: 0.1, max: 2.2, step: 0.1, value: 1.0, unit: "m" },
+      { key: "waxSize", label: "蜡块大小", min: 0.3, max: 2, step: 0.1, value: 1.0, unit: "×" }
     ],
     formula: "x = vₓ₀t + ½aₓt²　y = vᵧ₀t + ½aᵧt²　vₓ = vₓ₀+aₓt　vᵧ = vᵧ₀+aᵧt　v = √(vₓ²+vᵧ²)　s = √(x²+y²)　a = √(aₓ²+aᵧ²)；aₓ=aᵧ=0 时为匀速合成",
     metrics: function (p, t) {

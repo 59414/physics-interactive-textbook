@@ -334,6 +334,9 @@
           "<li>点击内容中的图示或实验卡片，打开交互动画；动画区域占页面约 80%。</li>" +
           "<li>在动画下方的“物理量在线调节台”中拖动滑块或直接输入数值，动画与读数实时联动。</li>" +
           "<li>动画支持播放 / 暂停、重置、调速与全屏。</li>" +
+          "<li>图5.4-4 平抛：沿用课本坐标系（x 向右、y 向下），观察轨迹、分速度/分位移、合速度/合位移，以及夹角 α、β，满足 tanα = 2tanβ。</li>" +
+          "<li>图5.4-5 斜抛：运动中可实时改变抛射角 θ、地面倾角 φ 与抛出高度 h，观察合速度、分速度、轨迹与分位移。</li>" +
+          "<li>斜抛中当地面倾斜（φ≠0）时，底部工具栏会弹出「改用斜面分解」按钮，点击后速度、加速度、位移改按沿斜面 s∥ 与垂直斜面 n⊥ 两个方向分解。</li>" +
           "<li>右下角工具栏可将整页缩放至 100%—200%，点击 − / ＋ 调节。</li>" +
           "<li>工具栏的“点击 / 板书”可切换模式：板书模式把整个网页当草稿纸，可任意书写，并支持细 / 中 / 粗三档笔迹、四种颜色、局部擦除与一键清空；退出页面后笔迹不保存。</li>" +
         "</ol>" +
@@ -370,20 +373,52 @@
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
 
-  // 部分实验（如描迹实验）需要在工具栏放置自定义按钮：记录 / 清除记录等。
+  // 部分实验（如描迹实验、斜面分解）需要在工具栏放置自定义按钮。
+  // label / primary / title 支持函数形式；visible 谓词可按参数动态显隐（如地面倾斜才出现）。
+  var actionRefs = [];
+  function evalOr(v, fallback) { return typeof v === "function" ? v(state.params, state.t) : v; }
   function renderDemoActions(demo) {
     extraTools.innerHTML = "";
+    actionRefs = [];
     if (!demo.actions || !demo.actions.length) return;
     demo.actions.forEach(function (a) {
       var btn = document.createElement("button");
-      btn.className = "tool-btn" + (a.primary ? " primary" : "");
+      btn.className = "tool-btn" + (evalOr(a.primary, false) ? " primary" : "") + (a.pop ? " pop-in" : "");
       btn.type = "button";
-      btn.textContent = a.label;
+      btn.textContent = evalOr(a.label, "");
+      var title = evalOr(a.title, "");
+      if (title) btn.title = title;
       btn.addEventListener("click", function () {
-        if (typeof a.onClick === "function") a.onClick(state.params, state.t);
+        // 给自定义按钮提供播放控制 API：记录/定格类按钮可暂停动画，
+        // 暂停会统一触发 demo.onPause（在该时刻留下分速度等痕迹）。
+        var api = {
+          pause: function () { setPlaying(false); },
+          resume: function () { setPlaying(true); },
+          toggle: function () { setPlaying(!state.playing); },
+          isPlaying: function () { return state.playing; },
+          getTime: function () { return state.t; }
+        };
+        if (typeof a.onClick === "function") a.onClick(state.params, state.t, api);
         updateMetrics(demo);
+        syncDemoActions();
       });
       extraTools.appendChild(btn);
+      actionRefs.push({ btn: btn, action: a });
+    });
+    syncDemoActions();
+  }
+
+  // 参数变化时刷新工具栏按钮的显隐 / 文案 / 高亮，不重建按钮（避免打断点击）。
+  function syncDemoActions() {
+    actionRefs.forEach(function (ref) {
+      var a = ref.action;
+      if (typeof a.visible === "function") ref.btn.hidden = !a.visible(state.params, state.t);
+      if (typeof a.label === "function") ref.btn.textContent = a.label(state.params, state.t);
+      if (typeof a.primary === "function") ref.btn.classList.toggle("primary", !!a.primary(state.params, state.t));
+      if (typeof a.title === "function") {
+        var title = a.title(state.params, state.t);
+        if (title) ref.btn.title = title;
+      }
     });
   }
 
@@ -411,8 +446,9 @@
         state.params[key] = v;
         range.value = v;
         number.value = v;
-        // 参数变更立即刷新读数，不依赖动画帧（暂停或无头环境下同样生效）。
+        // 参数变更立即刷新读数与工具栏按钮，不依赖动画帧（暂停或无头环境下同样生效）。
         if (state.demoId && DEMO_MAP[state.demoId]) updateMetrics(DEMO_MAP[state.demoId]);
+        syncDemoActions();
       }
       range.addEventListener("input", function () { set(range.value); });
       number.addEventListener("change", function () { set(number.value); });
@@ -492,21 +528,25 @@
     state.demoId = null;
     cancelAnimationFrame(state.raf);
     extraTools.innerHTML = "";
+    actionRefs = [];
     modal.hidden = true;
     document.body.style.overflow = "";
     if (document.fullscreenElement) document.exitFullscreen().catch(function () {});
   }
 
-  function togglePlay() {
+  // 统一的播放状态切换：暂停时通知动画在当前位置留痕（分速度 / 残影等），
+  // 恢复播放时清痕与否由动画自行决定。自定义按钮的 api.pause()/resume() 也走这里。
+  function setPlaying(want) {
     var wasPlaying = state.playing;
-    state.playing = !state.playing;
-    // 播放→暂停时通知动画在当前位置留痕（如蜡块残影）；暂停→播放不清痕。
+    state.playing = !!want;
     if (wasPlaying && !state.playing && state.demoId) {
       var demo = DEMO_MAP[state.demoId];
       if (demo && typeof demo.onPause === "function") demo.onPause(state.params, state.t);
     }
-    document.getElementById("playBtn").textContent = state.playing ? "⏸ 暂停" : "▶ 播放";
+    document.getElementById("playBtn").textContent = state.playing ? "⏸ 暂停" : "▶ 继续";
   }
+
+  function togglePlay() { setPlaying(!state.playing); }
 
   /* ---------- 事件绑定 ---------- */
   window.addEventListener("hashchange", render);

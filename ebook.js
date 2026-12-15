@@ -14,7 +14,7 @@
           formula: "v 沿切线方向",
           spots: [
             { page: 7, x: 57, y: 25, w: 31, h: 14, demo: "circular", label: "砂轮火花与链球：速度沿切线" },
-            { page: 7, x: 10, y: 70, w: 22, h: 16, demo: "projectile", label: "图5.1-1 钢球离开轨道时的速度方向" },
+            { page: 7, x: 10, y: 70, w: 22, h: 16, demo: "fig544-horizontal", label: "图5.1-1 钢球离开轨道时的速度方向" },
             { page: 9, x: 7.5, y: 10.5, w: 28.5, h: 13.5, demo: "fig513-ball", label: "图5.1-3 钢球的运动轨迹（原图复刻）" },
             { page: 9, x: 49, y: 58.5, w: 39, h: 23.5, demo: "fig514-dart", label: "图5.1-4 飞镖的运动轨迹（原图复刻）" }
           ]
@@ -24,7 +24,7 @@
           text: "平面运动可分解为两个相互垂直方向上的分运动，分运动独立进行、等时合成。",
           formula: "v合 = v₁ + v₂（矢量合成）",
           spots: [
-            { page: 11, x: 59, y: 18, w: 23, h: 14, demo: "projectile", label: "问题情境：游泳时水流与人速的合成" },
+            { page: 11, x: 59, y: 18, w: 23, h: 14, demo: "fig544-horizontal", label: "问题情境：游泳时水流与人速的合成" },
             { page: 11, x: 10, y: 62, w: 22, h: 20, demo: "uniform", label: "图5.2-1 蜡块运动的合成" }
           ]
         },
@@ -33,8 +33,8 @@
           text: "通过频闪照片与对比实验，分别研究平抛运动在水平与竖直方向上的分运动。",
           formula: "水平匀速，竖直自由落体",
           spots: [
-            { page: 15, x: 9, y: 74, w: 24, h: 14, demo: "projectile", label: "图5.3-1 小球平抛运动的频闪照片" },
-            { page: 16, x: 70, y: 73, w: 20, h: 16, demo: "projectile", label: "图5.3-2 研究平抛运动的竖直分运动" }
+            { page: 15, x: 9, y: 74, w: 24, h: 14, demo: "fig544-horizontal", label: "图5.3-1 小球平抛运动的频闪照片" },
+            { page: 16, x: 70, y: 73, w: 20, h: 16, demo: "fig544-horizontal", label: "图5.3-2 研究平抛运动的竖直分运动" }
           ]
         },
         {
@@ -42,9 +42,10 @@
           text: "把平抛运动分解为水平匀速直线运动与竖直自由落体运动，推导出速度与位移公式及抛物线轨迹方程。",
           formula: "x = v₀t　y = ½gt²　y = gx²/(2v₀²)",
           spots: [
-            { page: 19, x: 60, y: 18, w: 20, h: 17, demo: "projectile", label: "问题情境：排球平击后的运动" },
-            { page: 19, x: 10, y: 60, w: 20, h: 18, demo: "projectile", label: "图5.4-1 速度的分解" },
-            { page: 21, x: 10, y: 10, w: 80, h: 12, demo: "projectile", label: "平抛运动轨迹方程" }
+            { page: 19, x: 60, y: 18, w: 20, h: 17, demo: "fig544-horizontal", label: "问题情境：排球平击后的运动" },
+            { page: 19, x: 10, y: 60, w: 20, h: 18, demo: "fig544-horizontal", label: "图5.4-1 速度的分解" },
+            { page: 21, x: 10, y: 10, w: 80, h: 12, demo: "fig544-horizontal", label: "平抛运动轨迹方程" },
+            { page: 22, x: 70, y: 74, w: 25, h: 17, demo: "fig545-oblique", label: "图5.4-5 斜抛物体的轨迹" }
           ]
         }
       ]
@@ -217,7 +218,7 @@
           title: s.title,
           text: s.text,
           formula: s.formula,
-          demo: s.spots.length ? s.spots[0].demo : "projectile",
+          demo: s.spots.length ? s.spots[0].demo : "fig544-horizontal",
           pdf: { start: s.start, end: s.end }
         };
       }).concat(c.no === "第五章" ? [{

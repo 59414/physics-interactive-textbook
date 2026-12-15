@@ -10,7 +10,7 @@
   <meta http-equiv="Expires" content="0" />
   <title>活页物理 · 高中物理互动教材</title>
   <script async src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-analytics@latest/lib/analytics.global.js"></script>
-  <link rel="stylesheet" href="styles.css?v=20261214x" />
+  <link rel="stylesheet" href="styles.css?v=20261215k" />
 </head>
 <body>
   <header class="site-header">
@@ -38,22 +38,23 @@
 
   <div class="modal-root" id="labModal" hidden>
     <div class="modal-backdrop" data-close="1"></div>
-    <section class="lab-dialog" role="dialog" aria-modal="true" aria-labelledby="labTitle">
-      <div class="lab-titlebar">
+    <section class="lab-dialog" role="dialog" aria-modal="true" aria-label="实验动画">
+      <!-- 顶部标题栏不再显示，黑色演示区扩展至弹窗顶部；标签元素保留以兼容可访问性与脚本 -->
+      <div class="lab-titlebar" aria-hidden="true">
         <div class="lab-title">
           <span class="lab-chip" id="labChapter"></span>
           <h2 id="labTitle">实验动画</h2>
-        </div>
-        <div class="lab-title-actions">
-          <button class="icon-btn" id="labFullscreen" type="button" title="全屏动画">⛶</button>
-          <button class="icon-btn close-btn" data-close="1" type="button" title="关闭 (Esc)">×</button>
         </div>
       </div>
 
       <div class="lab-body">
         <div class="lab-stage" id="labStage">
           <canvas id="labCanvas"></canvas>
-          <div class="stage-overlay" id="stageOverlay"></div>
+          <div class="stage-overlay" id="stageOverlay" aria-hidden="true"></div>
+          <div class="stage-actions">
+            <button class="icon-btn" id="labFullscreen" type="button" title="全屏动画">⛶</button>
+            <button class="icon-btn close-btn" data-close="1" type="button" title="关闭 (Esc)">×</button>
+          </div>
           <div class="stage-toolbar">
             <button class="tool-btn" id="playBtn" type="button">⏸ 暂停</button>
             <button class="tool-btn" id="resetBtn" type="button">↺ 重置</button>
@@ -119,15 +120,17 @@
     </div>
   </div>
 
-  <script src="data.js?v=20261214x"></script>
-  <script src="demos.js?v=20261214x"></script>
-  <script src="replica-demos.js?v=20261214x"></script>
-  <script src="ch5-replica.js?v=20261214x"></script>
-  <script src="wax-demo.js?v=20261214x"></script>
-  <script src="fig532-demo.js?v=20261214x"></script>
-  <script src="fig533-demo.js?v=20261214x"></script>
-  <script src="ebook.js?v=20261214x"></script>
-  <script src="app.js?v=20261214x"></script>
-  <script src="page-tools.js?v=20261214x"></script>
+  <script src="data.js?v=20261215k"></script>
+  <script src="demos.js?v=20261215k"></script>
+  <script src="replica-demos.js?v=20261215k"></script>
+  <script src="ch5-replica.js?v=20261215k"></script>
+  <script src="wax-demo.js?v=20261215k"></script>
+  <script src="fig532-demo.js?v=20261215k"></script>
+  <script src="fig533-demo.js?v=20261215k"></script>
+  <script src="fig544-demo.js?v=20261215k"></script>
+  <script src="oblique-demo.js?v=20261215k"></script>
+  <script src="ebook.js?v=20261215k"></script>
+  <script src="app.js?v=20261215k"></script>
+  <script src="page-tools.js?v=20261215k"></script>
 </body>
 </html>

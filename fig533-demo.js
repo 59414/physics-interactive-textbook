@@ -251,10 +251,10 @@
     desc: "斜槽 M 末端水平，钢球从斜槽不同高度滚下，从末端水平飞出做平抛。挡板 N 严格水平、由两立柱支撑可上下调节，最高可升到刚好接触水平凹槽；钢球落到挡板上挤压复写纸留下印迹。多次改变起点或挡板高度，用“记录落点”累积印迹，再用平滑曲线连成轨迹。倾角固定，起点越远水平初速越大。",
     replica: true,
     params: [
-      { key: "start", label: "斜面起点到水平段距离 s", min: 0.15, max: 0.9, step: 0.01, value: 0.6, unit: "m" },
-      { key: "boardH", label: "挡板高度（0=接触水平凹槽，越大越低）", min: 0, max: 1.1, step: 0.01, value: 0.6, unit: "m" },
-      { key: "g", label: "重力加速度 g", min: 3, max: 15, step: 0.1, value: 9.8, unit: "m/s²" },
-      { key: "ballSize", label: "小球大小", min: 0.7, max: 1.4, step: 0.05, value: 1.0, unit: "×" }
+      { key: "start", label: "斜面起点到水平段距离 s", min: 0.03, max: 1.5, step: 0.01, value: 0.6, unit: "m" },
+      { key: "boardH", label: "挡板高度（0=接触水平凹槽，越大越低）", min: 0, max: 2.1, step: 0.01, value: 0.6, unit: "m" },
+      { key: "g", label: "重力加速度 g", min: 0.6, max: 25.4, step: 0.1, value: 9.8, unit: "m/s²" },
+      { key: "ballSize", label: "小球大小", min: 0.3, max: 2, step: 0.05, value: 1.0, unit: "×" }
     ],
     actions: [
       { label: "● 记录落点", primary: true, onClick: function () {

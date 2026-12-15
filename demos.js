@@ -127,9 +127,9 @@
       id: "uniform", title: "匀变速直线运动", icon: "v–t",
       desc: "调节初速度、加速度与质量，观察运动过程与 v-t 图像；位移等于图线与时间轴围成的面积。",
       params: [
-        { key: "v0", label: "初速度 v₀", min: 0, max: 20, step: 0.5, value: 8, unit: "m/s" },
-        { key: "a", label: "加速度 a", min: -8, max: 8, step: 0.2, value: 2, unit: "m/s²" },
-        { key: "m", label: "质量 m", min: 0.5, max: 10, step: 0.5, value: 2, unit: "kg" }
+        { key: "v0", label: "初速度 v₀", min: 0, max: 44, step: 0.5, value: 8, unit: "m/s" },
+        { key: "a", label: "加速度 a", min: -28, max: 20, step: 0.2, value: 2, unit: "m/s²" },
+        { key: "m", label: "质量 m", min: 0.1, max: 26, step: 0.5, value: 2, unit: "kg" }
       ],
       formula: "v = v₀ + at　　x = v₀t + ½at²　　F合 = ma",
       metrics: function (p, t) {
@@ -176,72 +176,16 @@
       }
     },
 
-    /* 2 平抛运动 */
-    {
-      id: "projectile", title: "平抛运动", icon: "↘",
-      desc: "改变初速度、抛出高度和重力加速度，观察水平匀速与竖直自由落体两个分运动的合成。",
-      params: [
-        { key: "v0", label: "初速度 v₀", min: 1, max: 30, step: 0.5, value: 14, unit: "m/s" },
-        { key: "h0", label: "抛出高度 h", min: 1, max: 30, step: 0.5, value: 12, unit: "m" },
-        { key: "g", label: "重力加速度 g", min: 1, max: 20, step: 0.1, value: 9.8, unit: "m/s²" }
-      ],
-      formula: "x = v₀t　　y = ½gt²　　R = v₀√(2h/g)",
-      metrics: function (p, t) {
-        var T = Math.sqrt(2 * p.h0 / p.g);
-        var tau = t % T;
-        var x = p.v0 * tau, y = 0.5 * p.g * tau * tau;
-        return [
-          { label: "飞行时间 T", value: T, unit: "s" },
-          { label: "水平射程 R", value: p.v0 * T, unit: "m" },
-          { label: "当前水平位移", value: x, unit: "m" },
-          { label: "当前下落高度", value: y, unit: "m" },
-          { label: "落地速度", value: Math.sqrt(p.v0 * p.v0 + 2 * p.g * p.h0), unit: "m/s" },
-          { label: "当前竖直速度", value: p.g * tau, unit: "m/s" }
-        ];
-      },
-      draw: function (ctx, w, h, p, t) {
-        bg(ctx, w, h);
-        var T = Math.sqrt(2 * p.h0 / p.g), R = p.v0 * T;
-        var scale = Math.min((w - 150) / (R * 1.12), (h * 0.74 - 70) / (p.h0 * 1.12));
-        var ox = 70, ground = h * 0.84;
-        ctx.strokeStyle = "rgba(255,255,255,0.3)";
-        ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.moveTo(40, ground); ctx.lineTo(w - 30, ground); ctx.stroke();
-        ctx.beginPath(); ctx.moveTo(ox, ground + 8); ctx.lineTo(ox, ground - p.h0 * scale - 22); ctx.stroke();
-        txt(ctx, "h = " + num(p.h0, 3) + " m", ox - 12, ground - p.h0 * scale / 2, C.dim, 12, "right");
-
-        ctx.strokeStyle = "rgba(127,196,255,0.55)";
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        for (var i = 0; i <= 80; i++) {
-          var tt = T * i / 80;
-          var xx = ox + p.v0 * tt * scale, yy = ground - 0.5 * p.g * tt * tt * scale;
-          if (i === 0) ctx.moveTo(xx, yy); else ctx.lineTo(xx, yy);
-        }
-        ctx.stroke();
-        var tau = t % T;
-        var bx = ox + p.v0 * tau * scale, by = ground - 0.5 * p.g * tau * tau * scale;
-        ball(ctx, bx, by, 9, C.blue, true);
-        arrow(ctx, bx, by, bx + 62, by, C.green, "vₓ = " + num(p.v0, 2), 2);
-        arrow(ctx, bx, by, bx, by + clamp(p.g * tau * scale * 0.35, 4, 120), C.orange, "vᵧ", 2);
-        var vxLine = bx - 62;
-        ctx.strokeStyle = "rgba(255,255,255,0.2)";
-        ctx.setLineDash([5, 5]);
-        ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(vxLine, by); ctx.moveTo(bx, by); ctx.lineTo(bx, ground); ctx.stroke();
-        ctx.setLineDash([]);
-        txt(ctx, "t = " + num(tau, 2) + " s　/　T = " + num(T, 2) + " s", 52, 34, C.dim, 13);
-        txt(ctx, "射程 R = " + num(R, 3) + " m", ox + R * scale - 4, ground + 22, C.blue, 13, "right");
-      }
-    },
+    /* 平抛运动：旧通用 projectile 动画已移除，统一由 fig544-demo.js 的图5.4-4专用动画承担 */
 
     /* 3 圆周运动 */
     {
       id: "circular", title: "圆周运动", icon: "◎",
       desc: "调节半径、角速度与质量，观察线速度与向心力的方向始终如何变化。",
       params: [
-        { key: "r", label: "半径 r", min: 0.5, max: 5, step: 0.1, value: 2, unit: "m" },
-        { key: "omega", label: "角速度 ω", min: 0.5, max: 6, step: 0.1, value: 2.4, unit: "rad/s" },
-        { key: "m", label: "质量 m", min: 0.5, max: 5, step: 0.1, value: 1, unit: "kg" }
+        { key: "r", label: "半径 r", min: 0.1, max: 11, step: 0.1, value: 2, unit: "m" },
+        { key: "omega", label: "角速度 ω", min: 0.1, max: 13.2, step: 0.1, value: 2.4, unit: "rad/s" },
+        { key: "m", label: "质量 m", min: 0.1, max: 13, step: 0.1, value: 1, unit: "kg" }
       ],
       formula: "v = ωr　　aₙ = ω²r　　Fₙ = mω²r　　T = 2π/ω",
       metrics: function (p) {
@@ -285,8 +229,8 @@
       id: "incline", title: "斜面上的牛顿第二定律", icon: "△",
       desc: "调节质量、倾角与动摩擦因数，观察受力分解和加速度如何变化。",
       params: [
-        { key: "m", label: "质量 m", min: 1, max: 20, step: 0.5, value: 5, unit: "kg" },
-        { key: "theta", label: "倾角 θ", min: 5, max: 60, step: 1, value: 30, unit: "°" },
+        { key: "m", label: "质量 m", min: 0.2, max: 50, step: 0.5, value: 5, unit: "kg" },
+        { key: "theta", label: "倾角 θ", min: 0, max: 90, step: 1, value: 30, unit: "°" },
         { key: "mu", label: "动摩擦因数 μ", min: 0, max: 1, step: 0.01, value: 0.2, unit: "" }
       ],
       formula: "a = g(sinθ − μcosθ)　　N = mgcosθ　　f = μN",
@@ -341,8 +285,8 @@
       id: "orbit", title: "万有引力与卫星运动", icon: "☉",
       desc: "改变中心天体质量和轨道半径，观察卫星速度、周期与轨道半径的关系。",
       params: [
-        { key: "M", label: "中心天体质量", min: 0.5, max: 12, step: 0.1, value: 5.97, unit: "×10²⁴kg" },
-        { key: "r", label: "轨道半径 r", min: 5, max: 50, step: 0.5, value: 15, unit: "×10⁶m" }
+        { key: "M", label: "中心天体质量", min: 0.1, max: 24.06, step: 0.1, value: 5.97, unit: "×10²⁴kg" },
+        { key: "r", label: "轨道半径 r", min: 1, max: 120, step: 0.5, value: 15, unit: "×10⁶m" }
       ],
       formula: "v = √(GM/r)　　T = 2π√(r³/GM)　　a = GM/r²",
       metrics: function (p) {
@@ -389,9 +333,9 @@
       id: "energy", title: "机械能守恒", icon: "⇅",
       desc: "物体自由下落时重力势能转化为动能，柱状图实时显示两种能量及其总量。",
       params: [
-        { key: "m", label: "质量 m", min: 0.5, max: 10, step: 0.5, value: 2, unit: "kg" },
-        { key: "h0", label: "初始高度 h", min: 1, max: 30, step: 0.5, value: 15, unit: "m" },
-        { key: "v0", label: "初速度 v₀", min: 0, max: 15, step: 0.5, value: 0, unit: "m/s" }
+        { key: "m", label: "质量 m", min: 0.1, max: 26, step: 0.5, value: 2, unit: "kg" },
+        { key: "h0", label: "初始高度 h", min: 0.2, max: 60, step: 0.5, value: 15, unit: "m" },
+        { key: "v0", label: "初速度 v₀", min: 0, max: 45, step: 0.5, value: 0, unit: "m/s" }
       ],
       formula: "Eₚ = mgh　　Eₖ = ½mv²　　E = Eₚ + Eₖ = 常量",
       metrics: function (p, t) {
@@ -452,9 +396,9 @@
       id: "pendulum", title: "单摆与简谐运动", icon: "◠",
       desc: "调节摆长、振幅和重力加速度，比较小摆角下的周期公式与角位移曲线。",
       params: [
-        { key: "L", label: "摆长 L", min: 0.2, max: 3, step: 0.05, value: 1, unit: "m" },
-        { key: "theta0", label: "初始摆角 θ₀", min: 5, max: 45, step: 1, value: 18, unit: "°" },
-        { key: "g", label: "重力加速度 g", min: 1, max: 20, step: 0.1, value: 9.8, unit: "m/s²" }
+        { key: "L", label: "摆长 L", min: 0.04, max: 7, step: 0.05, value: 1, unit: "m" },
+        { key: "theta0", label: "初始摆角 θ₀", min: 0, max: 90, step: 1, value: 18, unit: "°" },
+        { key: "g", label: "重力加速度 g", min: 0.2, max: 40.4, step: 0.1, value: 9.8, unit: "m/s²" }
       ],
       formula: "T = 2π√(L/g)　　θ = θ₀cos(2πt/T)",
       metrics: function (p, t) {
@@ -502,9 +446,9 @@
       id: "wave", title: "机械波的形成与传播", icon: "∿",
       desc: "调节振幅、频率与波速，观察波形传播、质点振动以及波长的变化。",
       params: [
-        { key: "A", label: "振幅 A", min: 0.1, max: 2, step: 0.05, value: 0.7, unit: "m" },
-        { key: "f", label: "频率 f", min: 0.2, max: 5, step: 0.1, value: 1.2, unit: "Hz" },
-        { key: "v", label: "波速 v", min: 0.5, max: 10, step: 0.1, value: 3, unit: "m/s" }
+        { key: "A", label: "振幅 A", min: 0.02, max: 4.6, step: 0.05, value: 0.7, unit: "m" },
+        { key: "f", label: "频率 f", min: 0.04, max: 12.6, step: 0.1, value: 1.2, unit: "Hz" },
+        { key: "v", label: "波速 v", min: 0.1, max: 24, step: 0.1, value: 3, unit: "m/s" }
       ],
       formula: "λ = v/f　　y = A sin 2π(x/λ − ft)　　T = 1/f",
       metrics: function (p) {
@@ -558,10 +502,10 @@
       id: "optics", title: "光的折射与全反射", icon: "∠",
       desc: "改变两种介质的折射率与入射角，观察折射角变化及全反射临界条件。",
       params: [
-        { key: "n1", label: "入射介质 n₁", min: 1, max: 2, step: 0.01, value: 1, unit: "" },
-        { key: "n2", label: "折射介质 n₂", min: 1, max: 2, step: 0.01, value: 1.5, unit: "" },
-        { key: "theta1", label: "入射角 θ₁", min: 5, max: 80, step: 1, value: 35, unit: "°" },
-        { key: "lambda", label: "真空波长 λ", min: 380, max: 750, step: 5, value: 550, unit: "nm" }
+        { key: "n1", label: "入射介质 n₁", min: 1, max: 3, step: 0.01, value: 1, unit: "" },
+        { key: "n2", label: "折射介质 n₂", min: 1, max: 3, step: 0.01, value: 1.5, unit: "" },
+        { key: "theta1", label: "入射角 θ₁", min: 0, max: 90, step: 1, value: 35, unit: "°" },
+        { key: "lambda", label: "真空波长 λ", min: 76, max: 1150, step: 5, value: 550, unit: "nm" }
       ],
       formula: "n₁sinθ₁ = n₂sinθ₂　　sinC = n₂/n₁（n₁ > n₂）",
       metrics: function (p) {
@@ -619,10 +563,10 @@
       id: "momentum", title: "一维碰撞与动量守恒", icon: "⇄",
       desc: "调节两滑块质量、初速度与恢复系数，观察碰撞前后速度与动量的变化。",
       params: [
-        { key: "m1", label: "滑块 1 质量", min: 0.5, max: 10, step: 0.5, value: 2, unit: "kg" },
-        { key: "m2", label: "滑块 2 质量", min: 0.5, max: 10, step: 0.5, value: 3, unit: "kg" },
-        { key: "v1", label: "滑块 1 初速", min: -10, max: 10, step: 0.5, value: 6, unit: "m/s" },
-        { key: "v2", label: "滑块 2 初速", min: -10, max: 10, step: 0.5, value: 0, unit: "m/s" },
+        { key: "m1", label: "滑块 1 质量", min: 0.1, max: 26, step: 0.5, value: 2, unit: "kg" },
+        { key: "m2", label: "滑块 2 质量", min: 0.1, max: 24, step: 0.5, value: 3, unit: "kg" },
+        { key: "v1", label: "滑块 1 初速", min: -42, max: 18, step: 0.5, value: 6, unit: "m/s" },
+        { key: "v2", label: "滑块 2 初速", min: -30, max: 30, step: 0.5, value: 0, unit: "m/s" },
         { key: "e", label: "恢复系数 e", min: 0, max: 1, step: 0.05, value: 1, unit: "" }
       ],
       formula: "m₁v₁ + m₂v₂ = m₁v₁′ + m₂v₂′　　e = (v₂′−v₁′)/(v₁−v₂)",
@@ -687,9 +631,9 @@
       id: "coulomb", title: "库仑定律与电场强度", icon: "⊕",
       desc: "调节两个点电荷的电荷量与间距，观察库仑力方向和电场强度的变化。",
       params: [
-        { key: "q1", label: "电荷 q₁", min: -10, max: 10, step: 0.5, value: 6, unit: "μC" },
-        { key: "q2", label: "电荷 q₂", min: -10, max: 10, step: 0.5, value: -4, unit: "μC" },
-        { key: "r", label: "间距 r", min: 0.1, max: 2, step: 0.05, value: 0.6, unit: "m" }
+        { key: "q1", label: "电荷 q₁", min: -42, max: 18, step: 0.5, value: 6, unit: "μC" },
+        { key: "q2", label: "电荷 q₂", min: -22, max: 38, step: 0.5, value: -4, unit: "μC" },
+        { key: "r", label: "间距 r", min: 0.02, max: 4.8, step: 0.05, value: 0.6, unit: "m" }
       ],
       formula: "F = kq₁q₂/r²　　E = k|q|/r²　　k = 9.0×10⁹ N·m²/C²",
       metrics: function (p) {
@@ -736,9 +680,9 @@
       id: "circuit", title: "串联电路与欧姆定律", icon: "⌁",
       desc: "改变电源电压与两个电阻，观察串联分压、电流与功率，动画中的圆点表示电荷定向移动。",
       params: [
-        { key: "U", label: "电源电压 U", min: 1, max: 24, step: 0.5, value: 12, unit: "V" },
-        { key: "R1", label: "电阻 R₁", min: 1, max: 100, step: 1, value: 20, unit: "Ω" },
-        { key: "R2", label: "电阻 R₂", min: 1, max: 100, step: 1, value: 30, unit: "Ω" }
+        { key: "U", label: "电源电压 U", min: 0.2, max: 48, step: 0.5, value: 12, unit: "V" },
+        { key: "R1", label: "电阻 R₁", min: 0.2, max: 260, step: 1, value: 20, unit: "Ω" },
+        { key: "R2", label: "电阻 R₂", min: 0.2, max: 240, step: 1, value: 30, unit: "Ω" }
       ],
       formula: "I = U/(R₁+R₂)　　U₁ = IR₁　　U₂ = IR₂　　P = UI",
       metrics: function (p) {
@@ -804,10 +748,10 @@
       id: "induction", title: "导体切割磁感线", icon: "⊗",
       desc: "调节磁感应强度、导体长度、运动速度和电阻，观察感应电动势、电流与安培力。",
       params: [
-        { key: "B", label: "磁感应强度 B", min: 0.1, max: 2, step: 0.05, value: 0.8, unit: "T" },
-        { key: "L", label: "导体长度 L", min: 0.1, max: 1, step: 0.05, value: 0.5, unit: "m" },
-        { key: "v", label: "运动速度 v", min: 0.1, max: 5, step: 0.1, value: 2, unit: "m/s" },
-        { key: "R", label: "回路电阻 R", min: 0.5, max: 20, step: 0.5, value: 5, unit: "Ω" }
+        { key: "B", label: "磁感应强度 B", min: 0.02, max: 4.4, step: 0.05, value: 0.8, unit: "T" },
+        { key: "L", label: "导体长度 L", min: 0.02, max: 2, step: 0.05, value: 0.5, unit: "m" },
+        { key: "v", label: "运动速度 v", min: 0.02, max: 11, step: 0.1, value: 2, unit: "m/s" },
+        { key: "R", label: "回路电阻 R", min: 0.1, max: 50, step: 0.5, value: 5, unit: "Ω" }
       ],
       formula: "ε = BLv　　I = ε/R　　F安 = BIL　　P = I²R",
       metrics: function (p) {
@@ -861,10 +805,10 @@
       id: "magnetic", title: "带电粒子在匀强磁场中的运动", icon: "⊙",
       desc: "调节电荷量、速度、磁感应强度和质量，观察洛伦兹力如何使粒子做匀速圆周运动。",
       params: [
-        { key: "q", label: "电荷量 q", min: 1, max: 10, step: 1, value: 2, unit: "e" },
-        { key: "v", label: "速度 v", min: 0.1, max: 10, step: 0.1, value: 3, unit: "×10⁶m/s" },
-        { key: "B", label: "磁感应强度 B", min: 0.01, max: 2, step: 0.01, value: 0.5, unit: "T" },
-        { key: "m", label: "质量 m", min: 0.5, max: 20, step: 0.5, value: 1, unit: "×10⁻²⁷kg" }
+        { key: "q", label: "电荷量 q", min: 0.2, max: 26, step: 1, value: 2, unit: "e" },
+        { key: "v", label: "速度 v", min: 0.02, max: 24, step: 0.1, value: 3, unit: "×10⁶m/s" },
+        { key: "B", label: "磁感应强度 B", min: 0.01, max: 5, step: 0.01, value: 0.5, unit: "T" },
+        { key: "m", label: "质量 m", min: 0.1, max: 58, step: 0.5, value: 1, unit: "×10⁻²⁷kg" }
       ],
       formula: "r = mv/(qB)　　ω = qB/m　　T = 2πm/(qB)",
       metrics: function (p) {
@@ -910,9 +854,9 @@
       id: "ac", title: "交变电流与有效值", icon: "∿",
       desc: "观察线圈在磁场中转动产生正弦交变电流，并比较峰值、有效值与周期。",
       params: [
-        { key: "Um", label: "电压峰值 Uₘ", min: 10, max: 311, step: 1, value: 220, unit: "V" },
-        { key: "f", label: "频率 f", min: 10, max: 100, step: 1, value: 50, unit: "Hz" },
-        { key: "R", label: "负载电阻 R", min: 10, max: 1000, step: 10, value: 100, unit: "Ω" }
+        { key: "Um", label: "电压峰值 Uₘ", min: 2, max: 493, step: 1, value: 220, unit: "V" },
+        { key: "f", label: "频率 f", min: 2, max: 200, step: 1, value: 50, unit: "Hz" },
+        { key: "R", label: "负载电阻 R", min: 2, max: 2800, step: 10, value: 100, unit: "Ω" }
       ],
       formula: "u = Uₘsinωt　　U = Uₘ/√2　　I = U/R　　T = 1/f",
       metrics: function (p) {
@@ -954,9 +898,9 @@
       id: "gas", title: "理想气体状态方程", icon: "▤",
       desc: "调节物质的量、温度与体积，观察活塞位置、分子热运动以及 p-V 图上状态点的移动。",
       params: [
-        { key: "n", label: "物质的量 n", min: 0.01, max: 1, step: 0.01, value: 0.2, unit: "mol" },
-        { key: "T", label: "热力学温度 T", min: 200, max: 600, step: 5, value: 300, unit: "K" },
-        { key: "V", label: "体积 V", min: 1, max: 20, step: 0.5, value: 5, unit: "L" }
+        { key: "n", label: "物质的量 n", min: 0.01, max: 2.6, step: 0.01, value: 0.2, unit: "mol" },
+        { key: "T", label: "热力学温度 T", min: 40, max: 1200, step: 5, value: 300, unit: "K" },
+        { key: "V", label: "体积 V", min: 0.2, max: 50, step: 0.5, value: 5, unit: "L" }
       ],
       formula: "pV = nRT　　p = nRT/V　　vᵣₘₛ = √(3RT/M)",
       metrics: function (p) {
@@ -1004,9 +948,9 @@
       id: "photoelectric", title: "光电效应", icon: "☀",
       desc: "调节入射光频率、光强与金属逸出功，观察光电子是否逸出及最大初动能的变化。",
       params: [
-        { key: "nu", label: "光频率 ν", min: 4, max: 15, step: 0.1, value: 9, unit: "×10¹⁴Hz" },
-        { key: "intensity", label: "光强", min: 0.1, max: 2, step: 0.1, value: 1, unit: "相对值" },
-        { key: "W", label: "逸出功 W₀", min: 1.5, max: 5, step: 0.1, value: 2.3, unit: "eV" }
+        { key: "nu", label: "光频率 ν", min: 0.8, max: 27, step: 0.1, value: 9, unit: "×10¹⁴Hz" },
+        { key: "intensity", label: "光强", min: 0, max: 3, step: 0.1, value: 1, unit: "相对值" },
+        { key: "W", label: "逸出功 W₀", min: 0.3, max: 10.4, step: 0.1, value: 2.3, unit: "eV" }
       ],
       formula: "E = hν　　Eₖₘₐₓ = hν − W₀　　U截 = Eₖₘₐₓ/e",
       metrics: function (p) {
@@ -1065,8 +1009,8 @@
       id: "decay", title: "放射性元素的衰变", icon: "◌",
       desc: "调节初始核数与半衰期，观察剩余原子核按指数规律减少以及活度的变化。",
       params: [
-        { key: "N0", label: "初始核数 N₀", min: 20, max: 200, step: 10, value: 100, unit: "个" },
-        { key: "half", label: "半衰期 T½", min: 1, max: 20, step: 0.5, value: 5, unit: "s" }
+        { key: "N0", label: "初始核数 N₀", min: 4, max: 400, step: 10, value: 100, unit: "个" },
+        { key: "half", label: "半衰期 T½", min: 0.2, max: 50, step: 0.5, value: 5, unit: "s" }
       ],
       formula: "N = N₀(1/2)^(t/T½)　　λ = ln2/T½　　A = λN",
       metrics: function (p, t) {

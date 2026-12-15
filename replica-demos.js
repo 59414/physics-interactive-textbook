@@ -236,9 +236,9 @@
     desc: "钢球先从斜槽上端滚下，再在桌面受侧向磁力偏离直线：调节初速度、磁力与质量，轨迹实时重算。",
     replica: true,
     params: [
-      { key: "v0", label: "初速度 v₀", min: 0.4, max: 2, step: 0.1, value: 1.2, unit: "m/s" },
+      { key: "v0", label: "初速度 v₀", min: 0.08, max: 3.6, step: 0.1, value: 1.2, unit: "m/s" },
       { key: "field", label: "磁力强弱 F", min: 0, max: 1, step: 0.05, value: 0.65, unit: "相对值" },
-      { key: "mass", label: "钢球质量 m", min: 0.5, max: 2, step: 0.1, value: 1, unit: "kg" }
+      { key: "mass", label: "钢球质量 m", min: 0.1, max: 4, step: 0.1, value: 1, unit: "kg" }
     ],
     formula: "沿槽滚下后：垂直初速度方向受力 x = v₀t，y = ½(F/m)t²　，故偏转量 ∝ F/(m·v₀²)",
     metrics: function (p, t) {
@@ -369,9 +369,9 @@
     desc: "从右上向左下复现飞镖斜抛轨迹（从上往下，镖头扎入花丛）：调节初速度、抛射角与空气阻力，轨迹实时重算；重力箭头 mg 随飞镖运动实时显示。",
     replica: true,
     params: [
-      { key: "v0", label: "抛出速度 v₀", min: 5, max: 20, step: 0.5, value: 12, unit: "m/s" },
-      { key: "theta", label: "抛射角 θ", min: 8, max: 45, step: 1, value: 18, unit: "°" },
-      { key: "drag", label: "空气阻力", min: 0, max: 0.8, step: 0.05, value: 0.15, unit: "相对值" }
+      { key: "v0", label: "抛出速度 v₀", min: 1, max: 36, step: 0.5, value: 12, unit: "m/s" },
+      { key: "theta", label: "抛射角 θ", min: 0, max: 90, step: 1, value: 18, unit: "°" },
+      { key: "drag", label: "空气阻力", min: 0, max: 1, step: 0.05, value: 0.15, unit: "相对值" }
     ],
     formula: "x = x₀ − v₀cosθ·t　　y = y₀ + v₀sinθ·t + ½gt²　　vᵧ = vᵧ₀ + gt",
     metrics: function (p, t) {

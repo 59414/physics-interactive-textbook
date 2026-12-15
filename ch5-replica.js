@@ -264,22 +264,22 @@
   /* ============ 参数模板 ============ */
   function P_proj(v0, angle, g) {
     return [
-      { key: "v0", label: "初速度 v₀", min: 2, max: 30, step: 0.5, value: v0, unit: "m/s" },
-      { key: "angle", label: "抛射角 θ", min: 0, max: 80, step: 1, value: angle, unit: "°" },
-      { key: "g", label: "重力加速度 g", min: 2, max: 20, step: 0.5, value: g, unit: "m/s²" }
+      { key: "v0", label: "初速度 v₀", min: 0.4, max: 58, step: 0.5, value: v0, unit: "m/s" },
+      { key: "angle", label: "抛射角 θ", min: 0, max: 90, step: 1, value: angle, unit: "°" },
+      { key: "g", label: "重力加速度 g", min: 0.4, max: 38, step: 0.5, value: g, unit: "m/s²" }
     ];
   }
   function P_tan(speed) {
-    return [{ key: "speed", label: "线速度 v", min: 2, max: 16, step: 0.5, value: speed, unit: "m/s" }];
+    return [{ key: "speed", label: "线速度 v", min: 0.4, max: 30, step: 0.5, value: speed, unit: "m/s" }];
   }
   function P_vec(v1, v2, angle) {
     return [
-      { key: "v1", label: "分速度 v₁", min: 0, max: 16, step: 0.5, value: v1, unit: "m/s" },
-      { key: "v2", label: "分速度 v₂", min: 0, max: 16, step: 0.5, value: v2, unit: "m/s" },
-      { key: "angle", label: "夹角 φ", min: 0, max: 170, step: 1, value: angle, unit: "°" }
+      { key: "v1", label: "分速度 v₁", min: 0, max: 32, step: 0.5, value: v1, unit: "m/s" },
+      { key: "v2", label: "分速度 v₂", min: 0, max: 32, step: 0.5, value: v2, unit: "m/s" },
+      { key: "angle", label: "夹角 φ", min: 0, max: 180, step: 1, value: angle, unit: "°" }
     ];
   }
-  function P_graph(k) { return [{ key: "k", label: "斜率 / 加速度", min: 1, max: 10, step: 0.5, value: k, unit: "" }]; }
+  function P_graph(k) { return [{ key: "k", label: "斜率 / 加速度", min: 0.2, max: 19, step: 0.5, value: k, unit: "" }]; }
   function P_grid(cx, cy) {
     return [
       { key: "cx", label: "横向位置 x", min: 0, max: 9, step: 1, value: cx, unit: "格" },
@@ -440,9 +440,13 @@
   // 第19页 · 排球、速度分解
   CFG.push(proj("p19-volleyball", "问题：排球的斜抛运动", "c-p19-volleyball.png", 19, [61, 18, 79, 35],
     [0.12, 0.72], [0.86, 0.4], { angle: 38, v0: 18, g: 10, tag: "排球轨迹", tagAt: [0.04, 0.05], icon: "排球" }));
-  CFG.push(vec("fig541-veldecomp", "图5.4-1 速度的分解", "c-fig541-veldecomp.png", 19, [10, 60, 28, 79],
-    { o: [0.26, 0.16], v1: 6, v2: 5, angle: 90, tag: "vx / vy", icon: "分解",
-      desc: "把平抛运动的速度分解为水平与竖直分量：调节分量观察合速度方向。" }));
+  // 图5.4-1「速度和它在 x、y 方向上的分矢量」改用 fig544-demo.js 的专用平抛动画：
+  // 它同样以抛出点为原点、x 右 y 下，能体现分速度/合速度与夹角 α、β，比通用矢量分解更贴合原图。
+  // 这里只保留热点定义，不再注册旧 fig541-veldecomp demo。
+  var fig541Spot = proj("fig544-horizontal", "图5.4-1 速度的分解", "c-fig541-veldecomp.png", 19, [10, 60, 28, 79],
+    [0.3, 0.18], [0.84, 0.86], { angle: 0, v0: 6, g: 9.8, icon: "分解" });
+  fig541Spot.existing = true;
+  CFG.push(fig541Spot);
 
   // 第20页 · 平抛落地
   CFG.push(proj("fig542-landing", "图5.4-2 平抛运动的速度与位移", "c-fig542-landing.png", 20, [62, 63, 88, 80],
@@ -452,8 +456,12 @@
   // 第22页 · 无人机投弹、平抛、斜抛
   CFG.push(proj("fig543-drone", "图5.4-3 无人机投弹", "c-fig543-drone.png", 22, [65, 20, 87, 34],
     [0.46, 0.2], [0.84, 0.84], { angle: 0, v0: 14, g: 10, tag: "投弹轨迹", tagAt: [0.04, 0.05], icon: "无人机" }));
-  CFG.push(proj("fig544-flat", "图5.4-4 平抛运动轨迹", "c-fig544-flat.png", 22, [70, 51, 88, 69],
-    [0.3, 0.18], [0.84, 0.86], { angle: 0, v0: 16, g: 10, icon: "平抛" }));
+  // 图5.4-4 改用 fig544-demo.js 的专用平抛动画（含 α/β 夹角与 tanα=2tanβ）。
+  // 这里只保留热点定义，不再注册旧 projectile demo，避免与专用脚本重复。
+  var fig544Spot = proj("fig544-horizontal", "图5.4-4 平抛运动", "c-fig544-flat.png", 22, [69, 50, 82, 71],
+    [0.3, 0.18], [0.84, 0.86], { angle: 0, v0: 6, g: 9.8, icon: "平抛" });
+  fig544Spot.existing = true;
+  CFG.push(fig544Spot);
   CFG.push(proj("fig545-oblique", "图5.4-5 斜抛物体的轨迹", "c-fig545-oblique.png", 22, [68, 75, 88, 90],
     [0.12, 0.86], [0.88, 0.86], { angle: 55, v0: 18, g: 10, tag: "斜抛轨迹", tagAt: [0.04, 0.05], icon: "斜抛",
       desc: "斜抛物体的轨迹是抛物线：调节抛射角与初速度，观察射程与最高点变化。" }));
