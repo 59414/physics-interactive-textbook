@@ -241,6 +241,16 @@
         { label: "合速度方向 θ", value: s.theta, unit: "°" }
       ];
     },
+    notes: function (p, t) {
+      var s = phys(p, t);
+      var sign = function (v) { return (v >= 0 ? "+" : "−") + Math.abs(v).toFixed(2); };
+      var lines = [
+        "aₓ = " + sign(s.ax) + "　aᵧ = " + sign(s.ay) + " m/s²",
+        "a合 = √(aₓ²+aᵧ²) = " + s.a.toFixed(2) + " m/s²",
+        { text: s.a < 1e-9 ? "匀速 + 匀速 = 匀速（合加速度为零）" : "两个匀变速合成 → 合加速度恒定", color: "#7a8783" }
+      ];
+      return { title: "加速度合成", lines: lines };
+    },
     draw: function (ctx, w, h, p, t) {
       // 背景
       ctx.fillStyle = "#fbfaf6";
@@ -398,45 +408,7 @@
         arrow(ctx, curX, curY, curX + axPx, curY - ayPx, "#d98a1e", 2.4, 10, "a", [5, 4]);
       }
 
-      // ---- 加速度说明（两方向加速度可调，合加速度 = 矢量和）----
-      var boxX = w * 0.68, boxY = h * 0.13;
-      var boxW = Math.min(250, w - boxX - 6);
-      ctx.save();
-      ctx.fillStyle = "rgba(255,255,255,0.94)";
-      ctx.strokeStyle = "rgba(46,111,104,0.35)";
-      ctx.lineWidth = 1;
-      roundRect(ctx, boxX - 14, boxY - 26, boxW, 138, 8);
-      ctx.fill();
-      ctx.stroke();
-      ctx.fillStyle = "#2e6f68";
-      ctx.font = "bold 13px " + FONT;
-      ctx.textAlign = "left";
-      ctx.textBaseline = "middle";
-      ctx.fillText("加速度合成", boxX, boxY - 8);
-      ctx.font = "13px " + FONT;
-      ctx.fillStyle = "#52606d";
-      var fmtSigned = function (v) { return (v >= 0 ? "+" : "−") + Math.abs(v).toFixed(2); };
-      ctx.fillText("aₓ = " + fmtSigned(s.ax) + "　aᵧ = " + fmtSigned(s.ay), boxX, boxY + 14);
-      ctx.fillText("a合 = √(aₓ²+aᵧ²) = " + s.a.toFixed(2) + " m/s²", boxX, boxY + 34);
-      ctx.font = "11px " + FONT;
-      ctx.fillStyle = "#7a8783";
-      if (s.a < 1e-9) {
-        ctx.fillText("匀速 + 匀速 = 匀速（合加速度为零）", boxX, boxY + 56);
-      } else {
-        ctx.fillText("两个匀变速合成 → 合加速度恒定", boxX, boxY + 56);
-      }
-      // 框内迷你矢量合成示意（青 aₓ / 绿 aᵧ / 粉 a合）
-      var miniX = boxX + 10, miniY = boxY + 98, miniScale = 40;
-      var miniAx = s.ax * miniScale, miniAy = s.ay * miniScale;
-      line(ctx, miniX, miniY, miniX + 66, miniY, "rgba(120,140,150,0.45)", 1, [3, 3]);
-      line(ctx, miniX, miniY, miniX, miniY - 26, "rgba(120,140,150,0.45)", 1, [3, 3]);
-      if (Math.abs(miniAx) > 2)
-        arrow(ctx, miniX, miniY, miniX + miniAx, miniY, "#1a9c9c", 1.5, 5, "aₓ");
-      if (Math.abs(miniAy) > 2)
-        arrow(ctx, miniX, miniY, miniX, miniY - miniAy, "#2f9e5f", 1.5, 5, "aᵧ");
-      if (Math.hypot(miniAx, miniAy) > 3)
-        arrow(ctx, miniX, miniY, miniX + miniAx, miniY - miniAy, "#d94f96", 2, 7, "a");
-      ctx.restore();
+      // 说明框内容已移到右侧参数栏下方（由 demo.notes 提供）。
 
       // 图例
       ctx.save();

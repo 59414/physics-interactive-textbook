@@ -15,6 +15,7 @@
   var paramList = document.getElementById("paramList");
   var extraTools = document.getElementById("extraTools");
   var metricList = document.getElementById("metricList");
+  var labNotes = document.getElementById("labNotes");
   var toastEl = document.getElementById("toast");
 
   var state = {
@@ -152,17 +153,10 @@
     var chapter = book.chapters[idx];
     if (!chapter) { renderHome(); return; }
     var toc = chapter.topics.map(function (tp, i) {
-      return '<a href="#topic-' + i + '">' + (i + 1) + "　" + tp.title + "</a>";
+      return '<button class="toc-link" data-topic="' + i + '" type="button">' + (i + 1) + "　" + tp.title + "</button>";
     }).join("");
 
     var topics = chapter.topics.map(function (tp, i) {
-      var demo = DEMO_MAP[tp.demo];
-      var card = demo ?
-        '<div class="demo-strip"><button class="demo-card" data-demo="' + demo.id + '" data-label="' + chapter.no + " · " + tp.title + '" type="button">' +
-          '<span class="demo-thumb">' + demo.icon + "</span>" +
-          '<span class="demo-info"><strong>' + demo.title + "</strong><small>点击图示 / 实验，打开可调参数的 HTML 动画</small></span>" +
-          '<span class="play-mark">▶</span>' +
-        "</button></div>" : "";
       var ebookBtn = tp.pdf ?
         '<div class="demo-strip"><button class="demo-card ebook-card" data-ebook="' + i + '" type="button">' +
           '<span class="demo-thumb">页</span>' +
@@ -173,7 +167,7 @@
         "<h3>" + tp.title + "</h3>" +
         "<p>" + tp.text + "</p>" +
         (tp.formula ? '<div class="formula-line">' + tp.formula + "</div>" : "") +
-        card + ebookBtn +
+        ebookBtn +
         "</section>";
     }).join("");
 
@@ -201,11 +195,15 @@
 
     app.querySelector("[data-home]").addEventListener("click", function () { go("#/"); });
     app.querySelector("[data-book-link]").addEventListener("click", function () { go("#/book/" + book.id); });
+    app.querySelectorAll("[data-topic]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var target = document.getElementById("topic-" + btn.dataset.topic);
+        if (!target) return;
+        target.scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+    });
     app.querySelectorAll("[data-nav]").forEach(function (btn) {
       btn.addEventListener("click", function () { go("#/chapter/" + book.id + "/" + btn.dataset.nav); });
-    });
-    app.querySelectorAll("[data-demo]").forEach(function (btn) {
-      btn.addEventListener("click", function () { openLab(btn.dataset.demo, btn.dataset.label); });
     });
     app.querySelectorAll("[data-ebook]").forEach(function (btn) {
       btn.addEventListener("click", function () {
@@ -336,6 +334,8 @@
           "<li>点击内容中的图示或实验卡片，打开交互动画；动画区域占页面约 80%。</li>" +
           "<li>在动画下方的“物理量在线调节台”中拖动滑块或直接输入数值，动画与读数实时联动。</li>" +
           "<li>动画支持播放 / 暂停、重置、调速与全屏。</li>" +
+          "<li>右下角工具栏可将整页缩放至 100%—200%，点击 − / ＋ 调节。</li>" +
+          "<li>工具栏的“点击 / 板书”可切换模式：板书模式把整个网页当草稿纸，可任意书写，并支持细 / 中 / 粗三档笔迹、四种颜色、局部擦除与一键清空；退出页面后笔迹不保存。</li>" +
         "</ol>" +
         "<h3>快捷键</h3><ul>" +
           "<li><kbd>Space</kbd> 播放 / 暂停（动画打开时）</li>" +
@@ -425,6 +425,24 @@
       return '<div class="metric"><div class="m-label">' + m.label + '</div><div class="m-value">' +
         fmt(m.value) + (m.unit ? "<small>" + m.unit + "</small>" : "") + "</div></div>";
     }).join("");
+    updateNotes(demo);
+  }
+
+  // 把动画画布内的说明框内容移到参数栏下方显示（由 demo.notes 提供，随参数/时间刷新）。
+  function updateNotes(demo) {
+    if (typeof demo.notes !== "function") { labNotes.hidden = true; labNotes.innerHTML = ""; return; }
+    var note = demo.notes(state.params, state.t);
+    if (!note || !note.lines || !note.lines.length) { labNotes.hidden = true; labNotes.innerHTML = ""; return; }
+    labNotes.hidden = false;
+    var html = "";
+    if (note.title) html += '<div class="note-title">' + note.title + "</div>";
+    html += note.lines.map(function (line) {
+      if (line && typeof line === "object") {
+        return '<div class="note-line" style="color:' + (line.color || "#52606d") + '">' + line.text + "</div>";
+      }
+      return '<div class="note-line">' + line + "</div>";
+    }).join("");
+    labNotes.innerHTML = html;
   }
 
   function loop(ts) {
@@ -456,8 +474,7 @@
     document.getElementById("labTitle").textContent = demo.title;
     document.getElementById("labDesc").textContent = demo.desc;
     document.getElementById("labChapter").textContent = label || "交互实验";
-    document.getElementById("formulaBox").textContent = demo.formula;
-    document.getElementById("stageOverlay").innerHTML = "<b>" + demo.title + "</b>拖动下方滑块，观察物理量如何改变运动过程";
+    document.getElementById("stageOverlay").innerHTML = "<b>" + demo.title + "</b>拖动右侧滑块，观察物理量如何改变运动过程";
     document.getElementById("playBtn").textContent = "⏸ 暂停";
     renderDemoActions(demo);
     renderParams(demo);

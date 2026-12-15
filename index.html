@@ -9,7 +9,8 @@
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
   <title>活页物理 · 高中物理互动教材</title>
-  <link rel="stylesheet" href="styles.css?v=20261214l" />
+  <script async src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-analytics@latest/lib/analytics.global.js"></script>
+  <link rel="stylesheet" href="styles.css?v=20261214x" />
 </head>
 <body>
   <header class="site-header">
@@ -42,7 +43,6 @@
         <div class="lab-title">
           <span class="lab-chip" id="labChapter"></span>
           <h2 id="labTitle">实验动画</h2>
-          <p id="labDesc"></p>
         </div>
         <div class="lab-title-actions">
           <button class="icon-btn" id="labFullscreen" type="button" title="全屏动画">⛶</button>
@@ -65,40 +65,69 @@
           </div>
         </div>
 
-        <div class="lab-console">
+        <aside class="lab-console">
           <div class="console-head">
             <span class="console-icon">⌁</span>
             <div>
-              <h3>物理量在线调节台</h3>
-              <p>拖动滑块或直接输入数值，动画与实时读数同步更新</p>
+              <h3>参数调节台</h3>
+              <p>拖动滑块，动画与图形实时更新</p>
             </div>
           </div>
-          <div class="console-grid">
-            <div class="console-panel">
-              <h4>可调参数</h4>
-              <div class="param-list" id="paramList"></div>
-            </div>
-            <div class="console-panel metrics-panel">
-              <h4>实时物理量</h4>
-              <div class="metric-list" id="metricList"></div>
-              <div class="formula-box" id="formulaBox"></div>
-            </div>
+          <div class="console-panel">
+            <div class="param-list" id="paramList"></div>
           </div>
-        </div>
+          <div class="lab-notes" id="labNotes" hidden></div>
+          <div class="metric-list" id="metricList" hidden></div>
+        </aside>
       </div>
+      <div class="lab-descbar" id="labDesc"></div>
     </section>
   </div>
 
   <div class="toast" id="toast" hidden></div>
 
-  <script src="data.js?v=20261214l"></script>
-  <script src="demos.js?v=20261214l"></script>
-  <script src="replica-demos.js?v=20261214l"></script>
-  <script src="ch5-replica.js?v=20261214l"></script>
-  <script src="wax-demo.js?v=20261214l"></script>
-  <script src="fig532-demo.js?v=20261214l"></script>
-  <script src="fig533-demo.js?v=20261214l"></script>
-  <script src="ebook.js?v=20261214l"></script>
-  <script src="app.js?v=20261214l"></script>
+  <!-- 板书草稿层：覆盖整个页面，仅在“板书”模式显示 -->
+  <div id="boardLayer" class="board-layer" hidden>
+    <canvas id="boardCanvas" class="board-canvas" aria-label="板书草稿纸"></canvas>
+  </div>
+
+  <!-- 右下角页面工具：缩放 + 点击/板书模式 + 笔迹工具 -->
+  <div class="page-tools" id="pageTools" tabindex="-1">
+    <div class="pt-row pt-zoom">
+      <button class="pt-btn" id="zoomOut" type="button" title="缩小">−</button>
+      <span class="pt-zoom-label" id="zoomLabel">100%</span>
+      <button class="pt-btn" id="zoomIn" type="button" title="放大（最大 200%）">＋</button>
+    </div>
+    <div class="pt-row pt-modes">
+      <button class="pt-mode active" id="modeClick" type="button" title="正常点击页面">点击</button>
+      <button class="pt-mode" id="modeBoard" type="button" title="把页面当草稿纸书写">板书</button>
+    </div>
+    <div class="pt-pen" id="penTools" hidden>
+      <div class="pt-row">
+        <button class="pt-color active" type="button" data-pen-color="#1f2a33" title="墨色" style="--c:#1f2a33"></button>
+        <button class="pt-color" type="button" data-pen-color="#c0392b" title="红色" style="--c:#c0392b"></button>
+        <button class="pt-color" type="button" data-pen-color="#1d5c8f" title="蓝色" style="--c:#1d5c8f"></button>
+        <button class="pt-color" type="button" data-pen-color="#2f7d5b" title="绿色" style="--c:#2f7d5b"></button>
+      </div>
+      <div class="pt-row">
+        <button class="pt-width" type="button" data-pen-width="2">细</button>
+        <button class="pt-width active" type="button" data-pen-width="4">中</button>
+        <button class="pt-width" type="button" data-pen-width="9">粗</button>
+        <button class="pt-erase" id="boardErase" type="button" title="擦除任意位置的笔迹">擦除</button>
+        <button class="pt-btn pt-clear" id="boardClear" type="button" title="清空笔迹">清空</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="data.js?v=20261214x"></script>
+  <script src="demos.js?v=20261214x"></script>
+  <script src="replica-demos.js?v=20261214x"></script>
+  <script src="ch5-replica.js?v=20261214x"></script>
+  <script src="wax-demo.js?v=20261214x"></script>
+  <script src="fig532-demo.js?v=20261214x"></script>
+  <script src="fig533-demo.js?v=20261214x"></script>
+  <script src="ebook.js?v=20261214x"></script>
+  <script src="app.js?v=20261214x"></script>
+  <script src="page-tools.js?v=20261214x"></script>
 </body>
 </html>

@@ -175,6 +175,19 @@
         { label: "重力加速度 g", value: s.g, unit: "m/s²" }
       ];
     },
+    notes: function (p, t) {
+      var s = phys(p, t);
+      return {
+        title: "实验结论",
+        lines: [
+          "竖直分运动：y = ½gt²（自由落体）",
+          "落地时间 T = √(2H/g) = " + fix(s.T) + " s",
+          "与打击力度 v₀ 无关",
+          "A 水平射程 R = v₀T = " + fix(s.R) + " m",
+          { text: "→ 力度越大射程越远，落地仍同时", color: "#b23b7c" }
+        ]
+      };
+    },
     draw: function (ctx, w, h, p, t) {
       var s = phys(p, t);
 
@@ -378,30 +391,7 @@
         ctx.restore();
       }
 
-      // ---- 实验结论说明框 ----
-      var boxW = Math.min(300, w * 0.34), boxX = w - boxW - 16, boxY = h * 0.20;
-      ctx.save();
-      ctx.fillStyle = "rgba(255,255,255,0.94)";
-      ctx.strokeStyle = "rgba(46,111,104,0.35)";
-      ctx.lineWidth = 1;
-      roundRect(ctx, boxX, boxY, boxW, 150, 9);
-      ctx.fill();
-      ctx.stroke();
-      ctx.textAlign = "left";
-      ctx.textBaseline = "middle";
-      ctx.fillStyle = "#2e6f68";
-      ctx.font = "bold 14px " + FONT;
-      ctx.fillText("实验结论", boxX + 14, boxY + 20);
-      ctx.font = "12.5px " + FONT;
-      ctx.fillStyle = "#52606d";
-      ctx.fillText("竖直分运动：y = ½gt²（自由落体）", boxX + 14, boxY + 45);
-      ctx.fillText("落地时间 T = √(2H/g) = " + fix(s.T) + " s", boxX + 14, boxY + 68);
-      ctx.fillText("与打击力度 v₀ 无关", boxX + 14, boxY + 90);
-      ctx.fillText("A 水平射程 R = v₀T = " + fix(s.R) + " m", boxX + 14, boxY + 112);
-      ctx.fillStyle = "#b23b7c";
-      ctx.font = "bold 12px " + FONT;
-      ctx.fillText("→ 力度越大射程越远，落地仍同时", boxX + 14, boxY + 134);
-      ctx.restore();
+      // 说明框内容已移到右侧参数栏下方（由 demo.notes 提供）。
 
       // ---- 图例 ----
       var ly = h * 0.965, lx = w * 0.04;

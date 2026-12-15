@@ -302,6 +302,27 @@
       }
       return out;
     },
+    notes: function (p, t) {
+      var lines = [
+        "① 斜槽 M 末端水平，倾角固定",
+        "② 球从某高度滚下，水平飞出",
+        "③ 调水平挡板 N 高度，球落板留印",
+        "④ 多次记录，平滑连线成轨迹",
+        "起点越远 → 水平初速越大",
+        { text: "已记录 " + marks.length + " 个印迹", color: "#b23b7c" }
+      ];
+      if (auto) {
+        lines.push({ text: "────────────", color: "#9aaba8" });
+        lines.push({ text: "5 次连续相等时间 Δt=" + fix(auto.dt, 3) + "s", color: "#166fa8" });
+        lines.push({ text: "水平位移每段均为 " + fix(auto.points[0].dx, 2) + "m（匀速）", color: "#1a9c9c" });
+        lines.push({ text: "竖直位移比 1:3:5:7:9（自由落体）", color: "#2f9e5f" });
+        lines.push({ text: "次数   水平x(m)   竖直y(m)", color: "#37414a" });
+        auto.points.forEach(function (pt, i) {
+          lines.push({ text: "  " + (i + 1) + "       " + fix(pt.x, 2) + "        " + fix(pt.y, 2), color: "#37414a" });
+        });
+      }
+      return { title: "实验说明（课文步骤2）", lines: lines };
+    },
     onReset: function () { /* 重置不清记录 */ },
     draw: function (ctx, w, h, p, t) {
       var s = phys(p, t);
@@ -313,11 +334,12 @@
       ctx.font = "12px " + FONT; ctx.fillStyle = "#2e6f68"; ctx.textAlign = "left"; ctx.textBaseline = "middle";
       ctx.fillText("原图复刻 · 图5.3-3 绘制小球做平抛运动的轨迹", 14, 18);
 
-      // 布局：出口偏左，挡板向右延伸；右端留说明框
+      // 布局：出口偏左，挡板向右延伸至画布右缘（紧挨参数调节台左侧），画面不留空白
       var ex = w * 0.27, ey = h * 0.20;          // 出口球心（物理原点）
-      var boardRightX = w * 0.63;                // 挡板右端 / 右立柱（左端在 ex，与出口竖直对齐）
       var baseY = h * 0.86;
       var r = clamp(h * 0.016, 6, 16) * p.ballSize;
+      // 挡板右端 / 右立柱：背板、底座会在其右侧再外延约 3r，故预留使装置右缘正好贴合画布右缘
+      var boardRightX = Math.max(w * 0.7, w - r * 3.2);
       // ppm 统一缩放：落点不出界、斜槽起点不超出画布左上
       var ppm = Math.min(
         (baseY - ey - r * 2) / Math.max(s.yHit, 0.4),
@@ -375,41 +397,7 @@
       tag(ctx, "N 水平挡板（可上下调）", ex + r, boardYpx - r * 2.6, "#a86a1f");
       tag(ctx, "钢球（球心为准）", bx + r * 1.6, by - r * 1.6, "#37414a");
 
-      // 说明框（右侧空白，动态高度容纳等时段分析）
-      var boxW = Math.min(310, w * 0.34), boxX = w - boxW - 14, boxY = h * 0.20;
-      var boxH = auto ? 336 : 168;
-      ctx.save();
-      ctx.fillStyle = "rgba(255,255,255,0.95)"; ctx.strokeStyle = "rgba(46,111,104,0.35)"; ctx.lineWidth = 1;
-      roundRect(ctx, boxX, boxY, boxW, boxH, 9); ctx.fill(); ctx.stroke();
-      ctx.textAlign = "left"; ctx.textBaseline = "middle";
-      ctx.fillStyle = "#2e6f68"; ctx.font = "bold 14px " + FONT;
-      ctx.fillText("实验说明（课文步骤2）", boxX + 13, boxY + 20);
-      ctx.font = "12px " + FONT; ctx.fillStyle = "#52606d";
-      ctx.fillText("① 斜槽 M 末端水平，倾角固定", boxX + 13, boxY + 45);
-      ctx.fillText("② 球从某高度滚下，水平飞出", boxX + 13, boxY + 66);
-      ctx.fillText("③ 调水平挡板 N 高度，球落板留印", boxX + 13, boxY + 87);
-      ctx.fillText("④ 多次记录，平滑连线成轨迹", boxX + 13, boxY + 108);
-      ctx.fillText("起点越远 → 水平初速越大", boxX + 13, boxY + 131);
-      ctx.fillStyle = "#b23b7c"; ctx.font = "bold 12px " + FONT;
-      ctx.fillText("已记录 " + marks.length + " 个印迹", boxX + 13, boxY + 152);
-      if (auto) {
-        ctx.strokeStyle = "rgba(46,111,104,0.25)"; ctx.beginPath();
-        ctx.moveTo(boxX + 10, boxY + 166); ctx.lineTo(boxX + boxW - 10, boxY + 166); ctx.stroke();
-        ctx.fillStyle = "#166fa8"; ctx.font = "bold 12px " + FONT;
-        ctx.fillText("5 次连续相等时间 Δt=" + fix(auto.dt, 3) + "s", boxX + 13, boxY + 184);
-        ctx.font = "11px " + FONT;         ctx.fillStyle = "#1a9c9c";
-        ctx.fillText("水平位移每段均为 " + fix(auto.points[0].dx, 2) + "m（匀速）", boxX + 13, boxY + 204);
-        ctx.fillStyle = "#2f9e5f";
-        ctx.fillText("竖直位移比 1:3:5:7:9（自由落体）", boxX + 13, boxY + 222);
-        ctx.fillStyle = "#37414a"; ctx.font = "bold 11px " + FONT;
-        ctx.fillText("次数   水平x(m)   竖直y(m)", boxX + 13, boxY + 245);
-        ctx.font = "11px " + FONT;
-        auto.points.forEach(function (pt, i) {
-          ctx.fillText("  " + (i + 1) + "       " + fix(pt.x, 2) + "        " + fix(pt.y, 2),
-            boxX + 13, boxY + 263 + i * 17);
-        });
-      }
-      ctx.restore();
+      // 说明框内容已移到右侧参数栏下方（由 demo.notes 提供）。
 
       // 图例
       ctx.font = "11px " + FONT; ctx.fillStyle = "#52606d"; ctx.textAlign = "left";

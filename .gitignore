@@ -4,3 +4,7 @@ replica-assets/
 *.pdf
 physics-interactive-textbook.bundle
 .DS_Store
+
+# 发布应用时生成的本地标记文件，不纳入版本库
+.wbapp_*
+.workbuddy/applications.yaml
