@@ -410,7 +410,7 @@
 
   // 第15页 · 频闪照片
   CFG.push(strobe("fig531-strobe", "图5.3-1 小球平抛的频闪照片", "c-fig531-strobe.png", 15, [9, 74, 33, 89],
-    [0.10, 0.14], [0.88, 0.86], { angle: 0, v0: 14, g: 12, tag: "等时频闪", icon: "频闪" }));
+    [0.10, 0.14], [0.88, 0.86], { angle: 0, v0: 14, g: 10, tag: "等时频闪", icon: "频闪" }));
 
   // 第16页 · A球平抛 B球自由落体对比
   CFG.push({ id: "fig532-vertical", title: "图5.3-2 平抛竖直分运动对比实验", file: "c-fig532-vertical.png",
@@ -444,7 +444,7 @@
   // 它同样以抛出点为原点、x 右 y 下，能体现分速度/合速度与夹角 α、β，比通用矢量分解更贴合原图。
   // 这里只保留热点定义，不再注册旧 fig541-veldecomp demo。
   var fig541Spot = proj("fig544-horizontal", "图5.4-1 速度的分解", "c-fig541-veldecomp.png", 19, [10, 60, 28, 79],
-    [0.3, 0.18], [0.84, 0.86], { angle: 0, v0: 6, g: 9.8, icon: "分解" });
+    [0.3, 0.18], [0.84, 0.86], { angle: 0, v0: 6, g: 10, icon: "分解" });
   fig541Spot.existing = true;
   CFG.push(fig541Spot);
 
@@ -459,7 +459,7 @@
   // 图5.4-4 改用 fig544-demo.js 的专用平抛动画（含 α/β 夹角与 tanα=2tanβ）。
   // 这里只保留热点定义，不再注册旧 projectile demo，避免与专用脚本重复。
   var fig544Spot = proj("fig544-horizontal", "图5.4-4 平抛运动", "c-fig544-flat.png", 22, [69, 50, 82, 71],
-    [0.3, 0.18], [0.84, 0.86], { angle: 0, v0: 6, g: 9.8, icon: "平抛" });
+    [0.3, 0.18], [0.84, 0.86], { angle: 0, v0: 6, g: 10, icon: "平抛" });
   fig544Spot.existing = true;
   CFG.push(fig544Spot);
   CFG.push(proj("fig545-oblique", "图5.4-5 斜抛物体的轨迹", "c-fig545-oblique.png", 22, [68, 75, 88, 90],

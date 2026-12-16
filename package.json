@@ -16,6 +16,7 @@
     "test:replace": "node tests/replace-projectile-check.mjs",
     "test:record": "node tests/record-check.mjs",
     "test:triangle": "node tests/triangle-check.mjs",
+    "test:merge": "node tests/merge-check.mjs",
     "install:hooks": "node scripts/install-hooks.mjs",
     "config:git": "node scripts/configure-git.mjs",
     "config:git:restore": "node scripts/configure-git.mjs --restore",

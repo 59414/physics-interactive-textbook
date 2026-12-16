@@ -156,7 +156,7 @@
     params: [
       { key: "v0", label: "打击力度（A球水平初速度 v₀）", min: 0.1, max: 9.5, step: 0.1, value: 2.0, unit: "m/s" },
       { key: "height", label: "小球距地面高度 H", min: 0.12, max: 3, step: 0.1, value: 1.2, unit: "m" },
-      { key: "g", label: "重力加速度 g", min: 0.6, max: 25.4, step: 0.1, value: 9.8, unit: "m/s²" },
+      { key: "g", label: "重力加速度 g", min: 0.6, max: 25.4, step: 0.1, value: 10, unit: "m/s²" },
       { key: "ballSize", label: "小球大小", min: 0.3, max: 2, step: 0.1, value: 1.0, unit: "×" }
     ],
     formula: "A：x = v₀t，y = ½gt²（平抛）　B：y = ½gt²（自由落体）　两球竖直同步、同时落地　T = √(2H/g) 与 v₀ 无关　R = v₀T",

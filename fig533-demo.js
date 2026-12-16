@@ -253,7 +253,7 @@
     params: [
       { key: "start", label: "斜面起点到水平段距离 s", min: 0.03, max: 1.5, step: 0.01, value: 0.6, unit: "m" },
       { key: "boardH", label: "挡板高度（0=接触水平凹槽，越大越低）", min: 0, max: 2.1, step: 0.01, value: 0.6, unit: "m" },
-      { key: "g", label: "重力加速度 g", min: 0.6, max: 25.4, step: 0.1, value: 9.8, unit: "m/s²" },
+      { key: "g", label: "重力加速度 g", min: 0.6, max: 25.4, step: 0.1, value: 10, unit: "m/s²" },
       { key: "ballSize", label: "小球大小", min: 0.3, max: 2, step: 0.05, value: 1.0, unit: "×" }
     ],
     actions: [

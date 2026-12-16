@@ -208,12 +208,12 @@
     // α：合速度与水平方向夹角（在小球处画弧；弧旁只放单字 α，避免与右侧 vᵧ 标签拥挤；
     //    详细 α/tanα 读数移到三角形右侧空白处）。
     if (s.vy > 0.02) {
-      var R = 46;
+      var R = 30;
       ctx.save(); ctx.strokeStyle = COLOR.alpha; ctx.lineWidth = 1.8;
       ctx.beginPath(); ctx.arc(bx, by, R, 0, Math.atan2(s.vy, s.vx)); ctx.stroke(); ctx.restore();
       var am = Math.atan2(s.vy, s.vx) / 2;
       // 弧旁单字 α（放在三角形内部、竖直矢量左侧，短标签不会碰撞）
-      txt(ctx, "α", bx + (R + 16) * Math.cos(am), by + (R + 16) * Math.sin(am), COLOR.alpha, 13, "center");
+      txt(ctx, "α", bx + (R + 10) * Math.cos(am), by + (R + 10) * Math.sin(am), COLOR.alpha, 13, "center");
       // 详细读数放到三角形右侧空白处，并夹紧在画布内
       var rx = Math.min(tx + 70, ctx.canvas ? ctx.canvas.width - 176 : tx + 70);
       var ry = ty + 6;
@@ -225,19 +225,20 @@
   // β：合位移与水平方向夹角（在抛出点 O 处，沿 O→小球方向）。
   function layerBeta(ctx, s, bx, by, OX, OY) {
     if (s.y <= 0.02 || bx - OX < 4) return;
-    var R = 62, betaRad = Math.atan2(by - OY, bx - OX);
+    var R = 40, betaRad = Math.atan2(by - OY, bx - OX);
     ctx.save(); ctx.strokeStyle = COLOR.beta; ctx.lineWidth = 1.8;
     ctx.beginPath(); ctx.arc(OX, OY, R, 0, betaRad); ctx.stroke(); ctx.restore();
     var bm = betaRad / 2;
-    txt(ctx, "β = " + fix(s.beta, 1) + "°", OX + (R + 20) * Math.cos(bm),
-      OY + (R + 20) * Math.sin(bm), COLOR.beta, 13, "left");
-    txt(ctx, "tanβ = y/x = " + fix(s.tanBeta, 3), OX + (R + 20) * Math.cos(bm),
-      OY + (R + 20) * Math.sin(bm) + 17, COLOR.beta, 11, "left");
+    txt(ctx, "β = " + fix(s.beta, 1) + "°", OX + (R + 12) * Math.cos(bm),
+      OY + (R + 12) * Math.sin(bm), COLOR.beta, 13, "left");
+    txt(ctx, "tanβ = y/x = " + fix(s.tanBeta, 3), OX + (R + 12) * Math.cos(bm),
+      OY + (R + 12) * Math.sin(bm) + 17, COLOR.beta, 11, "left");
   }
 
   /* ---------- 记录状态（每次暂停 / 点击记录留下分速度） ---------- */
   var marks = [];       // 手动记录的分速度快照
   var fiveMode = false; // 是否显示 5 个连续相等时间位置的分速度
+  var mergeStart = 0;   // 点击「5 等时分速度」时启动合并动画的时间戳（Date.now）
 
   function recordAt(p, t) {
     var m = model(p);
@@ -266,6 +267,62 @@
       w / 2, 24, COLOR.dim, 12, "center");
   }
 
+  // 右侧空白区：把 5 个等时时刻的速度三角形平移到同一点。
+  // 合并后：小球位置投影重合、vₓ 完全重合、vᵧ 落在同一直线（长度随 gt 递增）、
+  // 合速度 v 因 vᵧ 不同而张开成不同斜率的扇形。
+  function layerMerge(ctx, m, w, h, OX, OY, scale) {
+    var raw = clamp((Date.now() - mergeStart) / 1100, 0, 1);
+    var e = 1 - Math.pow(1 - raw, 3); // ease-out，点击后约 1.1 s 完成合并
+    // 演示区放在落点右侧、地面上方的空白带，避开主轨迹、落点与底部工具栏
+    var lx = OX + m.l * scale, gy = OY + m.h * scale;
+    var MX = Math.min(w - 280, Math.max(lx + 130, OX + 320));
+    var MY = clamp(Math.min(gy - 195, h * 0.40), 170, h - 300);
+    var VX = 76, VY = Math.min(150, Math.max(80, h * 0.2));
+    var dt = m.T / 5;
+    var vScale = Math.min(VX / Math.max(m.v0, 1e-6), VY / Math.max(m.g * m.T, 1e-6));
+
+    txt(ctx, "五个时刻的速度合并演示", MX, MY - 104, COLOR.text, 13, "center");
+    txt(ctx, "把小球位置投影到同一点：vₓ 重合 · vᵧ 共线 · v 方向不同",
+      MX, MY - 86, COLOR.dim, 11, "center");
+
+    // 完成瞬间的共同投影点十字参考
+    if (e > 0.92) {
+      ctx.save(); ctx.globalAlpha = (e - 0.92) / 0.08;
+      line(ctx, MX - 14, MY, MX + 14, MY, "rgba(255,209,102,0.55)", 1.2);
+      line(ctx, MX, MY - 14, MX, MY + 14, "rgba(255,209,102,0.55)", 1.2);
+      ctx.restore();
+    }
+
+    for (var k = 1; k <= 5; k++) {
+      var tk = Math.min(dt * k, m.T);
+      var st = state(m, tk);
+      // 动画源点：从散开位置平滑平移到共同投影点
+      var sx0 = MX - 168 + k * 27;
+      var sy0 = MY - 66 + k * 11;
+      var px = sx0 + (MX - sx0) * e;
+      var py = sy0 + (MY - sy0) * e;
+      var dx = st.vx * vScale, dy = st.vy * vScale;
+      if (dy < 1) continue;
+
+      ctx.save(); ctx.globalAlpha = 0.5 + 0.1 * k; ball(ctx, px, py, 3.6); ctx.restore();
+      arrow(ctx, px, py, px + dx, py, "rgba(126,224,163,0.72)", 1.5, 6, null);
+      arrow(ctx, px + dx, py, px + dx, py + dy, "rgba(255,181,107,0.72)", 1.5, 6, null);
+      arrow(ctx, px, py, px + dx, py + dy, "rgba(255,255,255," + fix(0.45 + 0.07 * k, 2) + ")", 1.6, 6, null);
+    }
+
+    // 合并完成后的要点读数，置于演示区下方与右侧
+    if (e > 0.98) {
+      var dxAll = m.v0 * vScale;
+      var vyMax = m.g * m.T * vScale;
+      txt(ctx, "vₓ = v₀ = " + fix(m.v0, 1) + " m/s（五条重合）",
+        MX + dxAll + 12, MY - 8, "rgba(126,224,163,0.95)", 11, "left");
+      txt(ctx, "vᵧ = gt：同一直线，0 → " + fix(m.g * m.T, 1) + " m/s",
+        MX + dxAll + 12, MY + vyMax * 0.55, "rgba(255,181,107,0.95)", 11, "left");
+      txt(ctx, "合速度 v 依次变陡：v = √(vₓ²+vᵧ²)",
+        MX, MY + vyMax + 30, "rgba(255,255,255,0.85)", 11, "center");
+    }
+  }
+
   // 每次暂停留下的分速度快照：小球轮廓 + 分速度小矢量 + 时刻编号。
   function layerMarks(ctx, OX, OY, scale, vScale) {
     marks.forEach(function (k, i) {
@@ -291,7 +348,7 @@
     params: [
       { key: "v0", label: "水平初速度 v₀", min: 0.2, max: 30, step: 0.1, value: 6, unit: "m/s" },
       { key: "h", label: "下落高度 h", min: 0.2, max: 30, step: 0.1, value: 6, unit: "m" },
-      { key: "g", label: "重力加速度 g", min: 1, max: 30, step: 0.1, value: 9.8, unit: "m/s²" },
+      { key: "g", label: "重力加速度 g", min: 1, max: 30, step: 0.1, value: 10, unit: "m/s²" },
       { key: "ballSize", label: "小球大小", min: 0.3, max: 2, step: 0.1, value: 1, unit: "×" }
     ],
     formula: "x = v₀t　y = ½gt²　vₓ = v₀　vᵧ = gt　v = √(vₓ²+vᵧ²)　tanα = 2tanβ",
@@ -330,13 +387,16 @@
       {
         label: function () { return fiveMode ? "关闭 5 等时" : "5 等时分速度"; },
         primary: function () { return fiveMode; },
-        title: "在轨迹上显示 5 个连续相等时间（Δt = T/5）位置的矢量三角形（vₓ、vᵧ 与合速度 v）",
-        onClick: function () { fiveMode = !fiveMode; }
+        title: "在轨迹上显示 5 个等时矢量三角形，并在右侧播放五速度合并动画：小球投影重合、vₓ 重合、vᵧ 共线、v 方向不同",
+        onClick: function () {
+          fiveMode = !fiveMode;
+          if (fiveMode) mergeStart = Date.now();
+        }
       }
     ],
     // 每次播放→暂停都记录当前分速度（「继续/暂停」按钮承担原「记录当前位置」的功能）。
     onPause: function (p, t) { recordAt(p, t); },
-    onReset: function () { marks.length = 0; fiveMode = false; },
+    onReset: function () { marks.length = 0; fiveMode = false; mergeStart = 0; },
 
     draw: function (ctx, w, h, p, t) {
       bg(ctx, w, h);
@@ -362,6 +422,7 @@
       var vRef0 = Math.max(m.vLand, m.v0, 1);
       var vScale0 = Math.min(150 / vRef0, Math.max(2.5, w * 0.012));
       if (fiveMode) layerFive(ctx, m, OX, OY, scale, vScale0, w);
+      if (fiveMode) layerMerge(ctx, m, w, h, OX, OY, scale);
       layerMarks(ctx, OX, OY, scale, vScale0);
 
       var bx = sx(s.x), by = sy(s.y);

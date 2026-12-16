@@ -50,7 +50,7 @@ log("热点打开平抛动画弹窗", lab.hidden === false && /图5\.4-4/.test(l
 log("四个参数滑块已渲染", lab.params === 4, `rows=${lab.params}`);
 
 const vals = await ev(`JSON.stringify([...document.querySelectorAll('#paramList [data-role=number]')].map(i=>i.value))`);
-log("参数默认值为 v₀=6 h=6 g=9.8", /6/.test(vals), vals);
+log("参数默认值为 v₀=6 h=6 g=10", /6/.test(vals) && vals.includes("10"), vals);
 
 // 暂停后设参数，检查读数与画面变化
 await ev(`(function(){var b=document.getElementById('playBtn');if(b.textContent.indexOf('暂停')>=0)b.click();})()`);
@@ -61,7 +61,7 @@ await ev(`(function(){
 })()`);
 await sleep(200);
 const mAfter = await ev(`(function(){var t=document.getElementById('metricList').textContent;
-  return /水平分速度 vₓ12/.test(t) && /水平射程 l13\.2/.test(t);})()`);
+  return /水平分速度 vₓ12/.test(t) && /水平射程 l13\.1/.test(t);})()`);
 log("v₀ 调为 12 后读数实时更新", mAfter === true);
 
 // 检查画布已绘制（有非透明像素）

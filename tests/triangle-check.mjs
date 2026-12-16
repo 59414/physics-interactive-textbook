@@ -40,7 +40,7 @@ function makeCtx() {
   return ctx;
 }
 
-const p = { v0: 6, h: 6, g: 9.8, ballSize: 1 };
+const p = { v0: 6, h: 6, g: 10, ballSize: 1 };
 const ctx = makeCtx();
 demo.draw(ctx, 1000, 700, p, 0.5); // 飞行中某一时刻（tau=0.5s）
 

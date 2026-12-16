@@ -10,7 +10,7 @@
 
   var PI = Math.PI;
   var FONT = '"PingFang SC","Microsoft YaHei",sans-serif';
-  var G = 9.8;
+  var G = 10;
 
   // 运动分析坐标系：false = 水平/竖直分解；true = 沿斜面/垂直斜面分解。
   // 仅当地面倾斜（φ≠0）时可通过工具栏按钮切换；关闭弹窗或重置时回到默认。
@@ -334,7 +334,7 @@
     else ctx.rect(px, py, PW, PH);
     ctx.fill(); ctx.stroke();
     ctx.restore();
-    txt(ctx, "重力分解 g = 9.8", px + 8, py + 14, COLOR.aG, 11, "left");
+    txt(ctx, "重力分解 g = 10", px + 8, py + 14, COLOR.aG, 11, "left");
     var ax = px + 34, ay = py + 50;
     var ds = rotScreen(inc.as, 0, m.ph, aScale);
     var dn = rotScreen(0, inc.an, m.ph, aScale);
@@ -352,7 +352,7 @@
     title: "图5.4-5 斜抛物体的轨迹",
     icon: "↗",
     replica: true,
-    desc: "图5.4-5 斜抛运动：底图仅保留坐标轴。运动中可实时调节抛射角 θ、地面倾角 φ 与抛出高度 h，观察合速度与分速度、运动轨迹及水平/竖直分位移。地面倾斜时工具栏会弹出「改用斜面分解」按钮，可把速度、加速度、位移改按沿斜面与垂直斜面两个方向分解。忽略空气阻力，g = 9.8 m/s²。",
+    desc: "图5.4-5 斜抛运动：底图仅保留坐标轴。运动中可实时调节抛射角 θ、地面倾角 φ 与抛出高度 h，观察合速度与分速度、运动轨迹及水平/竖直分位移。地面倾斜时工具栏会弹出「改用斜面分解」按钮，可把速度、加速度、位移改按沿斜面与垂直斜面两个方向分解。忽略空气阻力，g = 10 m/s²。",
     params: [
       { key: "v0", label: "初速度 v₀", min: 0.8, max: 62, step: 0.5, value: 14, unit: "m/s" },
       { key: "theta", label: "抛射角 θ（与水平方向）", min: 0, max: 90, step: 1, value: 55, unit: "°" },

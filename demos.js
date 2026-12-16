@@ -236,21 +236,21 @@
       formula: "a = g(sinθ − μcosθ)　　N = mgcosθ　　f = μN",
       metrics: function (p) {
         var th = p.theta * PI / 180;
-        var a = Math.max(0, 9.8 * (Math.sin(th) - p.mu * Math.cos(th)));
-        var N = p.m * 9.8 * Math.cos(th);
+        var a = Math.max(0, 10 * (Math.sin(th) - p.mu * Math.cos(th)));
+        var N = p.m * 10 * Math.cos(th);
         return [
           { label: "加速度 a", value: a, unit: "m/s²" },
           { label: "支持力 N", value: N, unit: "N" },
           { label: "滑动摩擦力 f", value: p.mu * N, unit: "N" },
-          { label: "重力分量 mgsinθ", value: p.m * 9.8 * Math.sin(th), unit: "N" },
+          { label: "重力分量 mgsinθ", value: p.m * 10 * Math.sin(th), unit: "N" },
           { label: "合力 F", value: p.m * a, unit: "N" },
-          { label: "重力 G", value: p.m * 9.8, unit: "N" }
+          { label: "重力 G", value: p.m * 10, unit: "N" }
         ];
       },
       draw: function (ctx, w, h, p, t) {
         bg(ctx, w, h);
         var th = p.theta * PI / 180;
-        var a = Math.max(0, 9.8 * (Math.sin(th) - p.mu * Math.cos(th)));
+        var a = Math.max(0, 10 * (Math.sin(th) - p.mu * Math.cos(th)));
         var L = Math.min(w * 0.62, 520);
         var ox = 70, oy = h * 0.78;
         var ex = ox + L, ey = oy - L * Math.tan(th);
@@ -339,15 +339,15 @@
       ],
       formula: "Eₚ = mgh　　Eₖ = ½mv²　　E = Eₚ + Eₖ = 常量",
       metrics: function (p, t) {
-        var T = Math.sqrt(2 * p.h0 / 9.8);
+        var T = Math.sqrt(2 * p.h0 / 10);
         var tau = t % T;
-        var y = Math.max(0, p.h0 - 0.5 * 9.8 * tau * tau);
-        var vy = Math.min(9.8 * tau, Math.sqrt(2 * 9.8 * p.h0));
+        var y = Math.max(0, p.h0 - 0.5 * 10 * tau * tau);
+        var vy = Math.min(10 * tau, Math.sqrt(2 * 10 * p.h0));
         var v = Math.sqrt(p.v0 * p.v0 + vy * vy);
         return [
-          { label: "重力势能 Eₚ", value: p.m * 9.8 * y, unit: "J" },
+          { label: "重力势能 Eₚ", value: p.m * 10 * y, unit: "J" },
           { label: "动能 Eₖ", value: 0.5 * p.m * v * v, unit: "J" },
-          { label: "机械能总量 E", value: p.m * 9.8 * p.h0 + 0.5 * p.m * p.v0 * p.v0, unit: "J" },
+          { label: "机械能总量 E", value: p.m * 10 * p.h0 + 0.5 * p.m * p.v0 * p.v0, unit: "J" },
           { label: "当前高度 h", value: y, unit: "m" },
           { label: "当前速率 v", value: v, unit: "m/s" },
           { label: "落地时间", value: T, unit: "s" }
@@ -355,9 +355,9 @@
       },
       draw: function (ctx, w, h, p, t) {
         bg(ctx, w, h);
-        var T = Math.sqrt(2 * p.h0 / 9.8), tau = t % T;
-        var y = Math.max(0, p.h0 - 0.5 * 9.8 * tau * tau);
-        var vy = 9.8 * tau;
+        var T = Math.sqrt(2 * p.h0 / 10), tau = t % T;
+        var y = Math.max(0, p.h0 - 0.5 * 10 * tau * tau);
+        var vy = 10 * tau;
         var v = Math.sqrt(p.v0 * p.v0 + vy * vy);
         var ground = h * 0.84, top = 70;
         var scale = (ground - top) / p.h0;
@@ -372,8 +372,8 @@
         arrow(ctx, bx, by, bx, by + 62, C.orange, "v", 2);
         txt(ctx, "h = " + num(y, 3) + " m", bx + 20, by, C.dim, 12);
 
-        var Emax = p.m * 9.8 * p.h0 + 0.5 * p.m * p.v0 * p.v0;
-        var Ep = p.m * 9.8 * y, Ek = 0.5 * p.m * v * v;
+        var Emax = p.m * 10 * p.h0 + 0.5 * p.m * p.v0 * p.v0;
+        var Ep = p.m * 10 * y, Ek = 0.5 * p.m * v * v;
         var barX = w * 0.55, barW = 64, barH = h * 0.48, baseY = ground;
         ctx.strokeStyle = C.axis;
         ctx.beginPath(); ctx.moveTo(barX - 10, baseY); ctx.lineTo(barX + barW * 3 + 16, baseY); ctx.stroke();
@@ -398,7 +398,7 @@
       params: [
         { key: "L", label: "摆长 L", min: 0.04, max: 7, step: 0.05, value: 1, unit: "m" },
         { key: "theta0", label: "初始摆角 θ₀", min: 0, max: 90, step: 1, value: 18, unit: "°" },
-        { key: "g", label: "重力加速度 g", min: 0.2, max: 40.4, step: 0.1, value: 9.8, unit: "m/s²" }
+        { key: "g", label: "重力加速度 g", min: 0.2, max: 40.4, step: 0.1, value: 10, unit: "m/s²" }
       ],
       formula: "T = 2π√(L/g)　　θ = θ₀cos(2πt/T)",
       metrics: function (p, t) {
