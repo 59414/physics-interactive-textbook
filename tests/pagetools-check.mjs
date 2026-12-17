@@ -206,7 +206,24 @@ async function main() {
     !o.layerHidden && o.passive && o.pointerEvents === "none" && o.clickActive && o.pixels === pixelsBefore,
     JSON.stringify(o) + ` · before=${pixelsBefore}`);
 
-  // 10. 不持久化：无 localStorage 笔迹键
+  // 10. 红→紫渐变取色滑动条 + 独立白色按钮
+  s = await evalJs(`(function(){
+    const r=document.getElementById('penColorRange'), w=document.querySelector('[data-pen-color="#ffffff"]');
+    const bg=getComputedStyle(r).backgroundImage;
+    const out=[];
+    [0,32,65,100].forEach(function(v){ r.value=v; r.dispatchEvent(new Event('input',{bubbles:true}));
+      out.push(r.style.getPropertyValue('--c').trim()); });
+    w.click();
+    const white=r.style.getPropertyValue('--c').trim();
+    return JSON.stringify({hasRange:!!r, hasWhite:!!w, gradient:bg.indexOf('gradient')>=0, ramp:out, white:white});
+  })()`);
+  o = JSON.parse(s);
+  log("红→紫渐变滑动条取色 + 白色按钮",
+    o.hasRange && o.hasWhite && o.gradient &&
+    o.ramp[0]==='#e53935' && o.ramp[1]==='#f0328b' && o.ramp[2]==='#8e24aa' && o.ramp[3]==='#5b2caf' &&
+    o.white==='#ffffff', JSON.stringify(o));
+
+  // 11. 不持久化：无 localStorage 笔迹键
   s = await evalJs(`JSON.stringify({ls:Object.keys(localStorage), ss:Object.keys(sessionStorage)})`);
   o = JSON.parse(s);
   log("笔迹不持久化", o.ls.length === 0 && o.ss.length === 0, JSON.stringify(o));

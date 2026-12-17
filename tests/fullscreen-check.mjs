@@ -49,6 +49,24 @@ log("舞台占满可用高度(斜抛)", d.stage.h > d.vh*0.75, `stage.h=${d.stag
 log("背景滚动被锁定", await ev('getComputedStyle(document.body).overflow')==='hidden');
 log("弹窗容器无滚动", await ev('getComputedStyle(document.querySelector(".modal-root")).overflow')==='hidden');
 
+// 全屏目标为整个文档，且右下角工具栏在全屏元素子树内（全屏后板书/点击/放大仍可用）
+const fsPos = JSON.parse(await ev(`(function(){var b=document.getElementById('labFullscreen').getBoundingClientRect();
+  return JSON.stringify({x:Math.round(b.x+b.width/2),y:Math.round(b.y+b.height/2)});})()`));
+await send("Input.dispatchMouseEvent", { type:"mousePressed", x:fsPos.x, y:fsPos.y, button:"left", clickCount:1 });
+await send("Input.dispatchMouseEvent", { type:"mouseReleased", x:fsPos.x, y:fsPos.y, button:"left", clickCount:1 });
+await sleep(600);
+const fsInfo = JSON.parse(await ev(`(function(){
+  var fe=document.fullscreenElement;
+  return JSON.stringify({
+    fsEl:fe?fe.tagName:null,
+    fsIsHtml:fe===document.documentElement,
+    toolsInFs:fe?fe.contains(document.getElementById('pageTools')):null
+  });})()`));
+log("全屏后工具栏（板书/点击/放大）仍在", fsInfo.fsIsHtml && fsInfo.toolsInFs===true, JSON.stringify(fsInfo));
+// 退出全屏，避免影响后续场景
+await ev(`document.exitFullscreen && document.exitFullscreen()`);
+await sleep(400);
+
 // 场景2：换另一个动画（蜡块，书内第6页≈PDF第11页）确认同一种弹窗同样全屏
 await ev(`closeLab && closeLab()`); // 若无全局函数则靠 hash 切换关闭
 await ev(`location.hash='#/ebook/b2/0/1/11'`);

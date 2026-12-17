@@ -8,6 +8,7 @@
     "test:pagination": "node tests/pagination-check.mjs",
     "test:pagetools": "node tests/pagetools-check.mjs",
     "test:boardscroll": "node tests/boardscroll-check.mjs",
+    "test:labboard": "node tests/labboard-check.mjs",
     "test:oblique": "node tests/oblique-check.mjs",
     "test:incline": "node tests/incline-check.mjs",
     "test:fullscreen": "node tests/fullscreen-check.mjs",

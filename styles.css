@@ -489,6 +489,8 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 
 /* ---------- 动画弹层 ---------- */
 .modal-root { position: fixed; inset: 0; z-index: 100; display: grid; place-items: stretch; overflow: hidden; padding: 0; }
+/* 放大时弹窗内容超出视口：放开根容器滚动，用户可拖到任意位置查看被放大的区域 */
+body.zoomed .modal-root { overflow: auto; }
 .modal-root[hidden], .toast[hidden] { display: none; }
 .modal-backdrop { position: fixed; inset: 0; background: rgba(20, 28, 36, 0.72); }
 
@@ -741,6 +743,14 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
   background: transparent;
 }
 .board-layer[hidden] { display: none; }
+/* 动画弹窗内的独立板书层：相对弹窗定位，覆盖整个演示界面 */
+.lab-board-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 20;             /* 高于弹窗内舞台按钮(3)，低于页面工具栏(300) */
+}
+/* 弹窗打开时，电子书板书层完全隐藏：两份笔迹互不串显 */
+body.lab-open #boardLayer { display: none; }
 /* 点击模式：板书图层保持可见（笔迹不消失），但不接管指针事件。 */
 .board-layer.board-passive, .board-layer.board-passive .board-canvas { pointer-events: none; }
 .board-canvas {
@@ -751,9 +761,13 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
   cursor: crosshair;
 }
 body.board-mode { cursor: crosshair; }
+/* 电子书板书：页面主体不接管指针事件，让板书层可以书写 */
 body.board-mode .site-header,
-body.board-mode .app,
-body.board-mode .modal-root { pointer-events: none; }
+body.board-mode .app { pointer-events: none; }
+/* 动画弹窗板书：只有弹窗内的独立板书层接管书写，其余弹窗控件不拦截；
+   右下角工具栏在弹窗之外（z-index 300），始终可切换模式与清空。 */
+body.board-mode.lab-open .modal-backdrop,
+body.board-mode.lab-open .lab-dialog > *:not(.lab-board-layer) { pointer-events: none; }
 
 .page-tools {
   position: fixed;
@@ -828,6 +842,42 @@ body.board-mode .modal-root { pointer-events: none; }
   box-shadow: 0 0 0 1px var(--line);
 }
 .pt-color.active { box-shadow: 0 0 0 2px var(--accent); }
+/* 白色按钮：白底在浅色工具面板上用深色描边保证可见 */
+.pt-color-white { background: #fff; box-shadow: 0 0 0 1px var(--ink-soft); }
+/* 红→紫渐变取色滑动条 */
+.pt-color-range {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 132px;
+  height: 20px;
+  border-radius: 999px;
+  border: 2px solid #fff;
+  box-shadow: 0 0 0 1px var(--line);
+  background: linear-gradient(to right, #e53935 0%, #f0328b 32%, #8e24aa 65%, #5b2caf 100%);
+  cursor: pointer;
+  padding: 0;
+  margin: 0;
+}
+.pt-color-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--c, #e53935);
+  border: 2px solid #fff;
+  box-shadow: 0 0 0 1px var(--ink-soft), 0 1px 3px rgba(0,0,0,0.3);
+  cursor: grab;
+}
+.pt-color-range::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--c, #e53935);
+  border: 2px solid #fff;
+  box-shadow: 0 0 0 1px var(--ink-soft), 0 1px 3px rgba(0,0,0,0.3);
+  cursor: grab;
+}
 .pt-width { padding: 6px 12px; }
 .pt-width.active {
   background: var(--accent-soft);

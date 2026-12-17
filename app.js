@@ -333,12 +333,13 @@
           "<li>点击章节，进入按教材章节体系整理的书面内容页。</li>" +
           "<li>点击内容中的图示或实验卡片，打开交互动画；动画区域占页面约 80%。</li>" +
           "<li>在动画下方的“物理量在线调节台”中拖动滑块或直接输入数值，动画与读数实时联动。</li>" +
-          "<li>动画支持播放 / 暂停、重置、调速与全屏。</li>" +
+          "<li>动画支持播放 / 暂停、重置、调速与全屏；全屏后右下角工具栏（板书 / 点击 / 放大 / 取色）仍然保留可用。</li>" +
           "<li>图5.4-4 平抛：沿用课本坐标系（x 向右、y 向下），观察轨迹、分速度/分位移、合速度/合位移，以及夹角 α、β，满足 tanα = 2tanβ。</li>" +
           "<li>图5.4-5 斜抛：运动中可实时改变抛射角 θ、地面倾角 φ 与抛出高度 h，观察合速度、分速度、轨迹与分位移。</li>" +
           "<li>斜抛中当地面倾斜（φ≠0）时，底部工具栏会弹出「改用斜面分解」按钮，点击后速度、加速度、位移改按沿斜面 s∥ 与垂直斜面 n⊥ 两个方向分解。</li>" +
-          "<li>右下角工具栏可将整页缩放至 100%—200%，点击 − / ＋ 调节；放大后可直接滑动屏幕查看任意位置，横向、纵向均可滚动。</li>" +
-          "<li>工具栏的“点击 / 板书”可切换模式：板书模式把整个网页当草稿纸，可任意书写，并支持细 / 中 / 粗三档笔迹、四种颜色、局部擦除与一键清空；切回点击模式后笔迹仍保留，退出页面后笔迹不保存。</li>" +
+          "<li>右下角工具栏可将整页缩放至 100%—200%，点击 − / ＋ 调节；放大后按住空白处拖动即可上下左右任意移动，横向、纵向都能查看（也可用双指滑动或滚动条）。</li>" +
+          "<li>工具栏的“点击 / 板书”可切换模式：板书模式把页面当草稿纸，可任意书写，并支持细 / 中 / 粗三档笔迹、红→紫渐变滑动取色与独立白色按钮、局部擦除与一键清空；切回点击模式后笔迹仍保留，退出页面后笔迹不保存。</li>" +
+          "<li>电子书页面与演示动画各有一份独立板书：在动画里写的笔迹不会出现在电子书上，反之亦然；两份板书都可书写、擦除、清空，切回电子书再进入动画时笔迹原样保留，退出页面后不保存。</li>" +
           "<li>板书时仍可滑动查看页面：鼠标滚轮、双指滑动或拖动滚动条均可滚动，笔迹会与页面内容一起移动，保持相对位置不变。</li>" +
         "</ol>" +
         "<h3>快捷键</h3><ul>" +
@@ -571,10 +572,14 @@
     document.getElementById("speedValue").textContent = numSpeed(state.speed);
   });
   document.getElementById("labFullscreen").addEventListener("click", function () {
+    // 全屏整个文档而非仅舞台：这样右下角工具栏（板书 / 点击 / 放大 / 取色）也留在全屏界面内。
+    var fsTarget = document.documentElement;
     if (document.fullscreenElement) document.exitFullscreen();
-    else if (stage.requestFullscreen) stage.requestFullscreen().catch(function () { toast("当前浏览器不支持全屏"); });
+    else if (fsTarget.requestFullscreen) fsTarget.requestFullscreen().catch(function () { toast("当前浏览器不支持全屏"); });
     else toast("当前浏览器不支持全屏");
   });
+  // 进入 / 退出全屏后视口尺寸变化，重新计算动画画布尺寸。
+  document.addEventListener("fullscreenchange", function () { if (state.demoId) resizeCanvas(); });
 
   function numSpeed(s) { return s.toFixed(1) + "×"; }
 
