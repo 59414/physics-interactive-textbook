@@ -68,15 +68,17 @@ async function main() {
   await send("Page.navigate", { url: URL });
   await sleep(900);
 
-  // 1. 初始状态：点击模式激活，板书层隐藏，工具条存在
+  // 1. 初始状态：点击模式激活，板书层可见但不接管指针，工具条存在
   let s = await evalJs(`JSON.stringify({
     tools: !!document.getElementById('pageTools'),
     clickActive: document.getElementById('modeClick').classList.contains('active'),
     layerHidden: document.getElementById('boardLayer').hidden,
+    passive: document.getElementById('boardLayer').classList.contains('board-passive'),
+    pointerEvents: getComputedStyle(document.getElementById('boardLayer')).pointerEvents,
     zoom: document.getElementById('zoomLabel').textContent
   })`);
   let o = JSON.parse(s);
-  log("工具条与初始状态", o.tools && o.clickActive && o.layerHidden && o.zoom === "100%", JSON.stringify(o));
+  log("工具条与初始状态", o.tools && o.clickActive && !o.layerHidden && o.passive && o.pointerEvents === "none" && o.zoom === "100%", JSON.stringify(o));
 
   // 2. 放大到 200%
   await evalJs(`(function(){for(let i=0;i<12;i++)document.getElementById('zoomIn').click();})()`);
@@ -84,21 +86,44 @@ async function main() {
   o = JSON.parse(s);
   log("放大上限 200%", o.zoom === "200%" && o.rootZoom === "2", JSON.stringify(o));
 
+  // 2b. 放大后横纵两个方向都能滚动，可查看任意位置
+  await sleep(150);
+  s = await evalJs(`JSON.stringify((function(){
+    const de=document.documentElement;
+    const r={scrollW:de.scrollWidth,clientW:de.clientWidth,scrollH:de.scrollHeight,clientH:de.clientHeight,bodyW:document.body.style.width};
+    window.scrollTo({left:400,top:300,behavior:'instant'});
+    r.sx=window.scrollX; r.sy=window.scrollY;
+    return r;
+  })())`);
+  o = JSON.parse(s);
+  log("放大后可横向纵向滑动查看", o.scrollW > o.clientW && o.scrollH > o.clientH && o.sx > 0 && o.sy > 0 && /px/.test(o.bodyW), JSON.stringify(o));
+
   // 3. 缩小回到 100%
   await evalJs(`(function(){for(let i=0;i<12;i++)document.getElementById('zoomOut').click();})()`);
   s = await evalJs(`document.getElementById('zoomLabel').textContent`);
   log("缩小下限 100%", s === "100%", String(s));
+
+  // 3b. 缩小回 100% 后恢复自然宽度，无多余横向滚动
+  await sleep(150);
+  s = await evalJs(`JSON.stringify((function(){
+    window.scrollTo({left:0,top:0,behavior:'instant'});
+    return {bodyW:document.body.style.width,scrollW:document.documentElement.scrollWidth,clientW:document.documentElement.clientWidth,rootZoom:document.documentElement.style.zoom};
+  })())`);
+  o = JSON.parse(s);
+  log("缩小后恢复自然布局", o.bodyW === "" && o.scrollW === o.clientW && o.rootZoom === "", JSON.stringify(o));
 
   // 4. 切到板书模式
   await evalJs(`document.getElementById('modeBoard').click()`);
   s = await evalJs(`JSON.stringify({
     boardActive: document.getElementById('modeBoard').classList.contains('active'),
     layerHidden: document.getElementById('boardLayer').hidden,
+    passive: document.getElementById('boardLayer').classList.contains('board-passive'),
+    pointerEvents: getComputedStyle(document.getElementById('boardLayer')).pointerEvents,
     penHidden: document.getElementById('penTools').hidden,
     bodyBoard: document.body.classList.contains('board-mode')
   })`);
   o = JSON.parse(s);
-  log("板书模式切换", o.boardActive && !o.layerHidden && !o.penHidden && o.bodyBoard, JSON.stringify(o));
+  log("板书模式切换", o.boardActive && !o.layerHidden && !o.passive && o.pointerEvents !== "none" && !o.penHidden && o.bodyBoard, JSON.stringify(o));
 
   // 5. 书写一笔（用 pointer 事件在画布中心画），检测画布有像素
   const drawExpr = `(function(){
@@ -155,11 +180,31 @@ async function main() {
   o = await evalJs(widthExpr);
   log("三档笔迹可选", Array.isArray(o) && o[o.length-1] === true, JSON.stringify(o));
 
-  // 9. 切回点击模式，板书层隐藏
+  // 9. 切回点击模式：笔迹仍在且图层不阻挡点击
+  await evalJs(`document.querySelector('[data-pen-color]').click()`); // 退出擦除，用画笔
+  const pixelsBefore = await evalJs(`(function(){
+    const c=document.getElementById('boardCanvas'), ctx=c.getContext('2d');
+    function pe(t,x,y){return new PointerEvent(t,{clientX:x,clientY:y,pointerId:3,bubbles:true});}
+    const r=c.getBoundingClientRect(), y=r.top+260;
+    c.dispatchEvent(pe('pointerdown',r.left+120,y));
+    for(let i=1;i<=20;i++) c.dispatchEvent(pe('pointermove',r.left+120+i*8,y));
+    c.dispatchEvent(pe('pointerup',r.left+280,y));
+    const d=ctx.getImageData(0,0,c.width,c.height).data;
+    let n=0; for(let i=3;i<d.length;i+=4) if(d[i]>0) n++;
+    return n;
+  })()`);
   await evalJs(`document.getElementById('modeClick').click()`);
-  s = await evalJs(`JSON.stringify({layerHidden:document.getElementById('boardLayer').hidden, clickActive:document.getElementById('modeClick').classList.contains('active')})`);
+  s = await evalJs(`JSON.stringify({
+    layerHidden: document.getElementById('boardLayer').hidden,
+    passive: document.getElementById('boardLayer').classList.contains('board-passive'),
+    pointerEvents: getComputedStyle(document.getElementById('boardLayer')).pointerEvents,
+    clickActive: document.getElementById('modeClick').classList.contains('active'),
+    pixels: (function(){const c=document.getElementById('boardCanvas'),d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let n=0;for(let i=3;i<d.length;i+=4)if(d[i]>0)n++;return n;})()
+  })`);
   o = JSON.parse(s);
-  log("切回点击模式", o.layerHidden && o.clickActive, JSON.stringify(o));
+  log("切回点击模式后笔迹保留且不阻挡点击",
+    !o.layerHidden && o.passive && o.pointerEvents === "none" && o.clickActive && o.pixels === pixelsBefore,
+    JSON.stringify(o) + ` · before=${pixelsBefore}`);
 
   // 10. 不持久化：无 localStorage 笔迹键
   s = await evalJs(`JSON.stringify({ls:Object.keys(localStorage), ss:Object.keys(sessionStorage)})`);

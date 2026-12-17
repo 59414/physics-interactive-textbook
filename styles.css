@@ -20,6 +20,7 @@ html { scroll-behavior: smooth; }
 
 body {
   margin: 0;
+  position: relative;   /* 作为板书层的定位上下文，使板书层覆盖整个文档而非仅视口 */
   min-height: 100vh;
   background:
     radial-gradient(circle at 12% 8%, rgba(29, 92, 143, 0.055), transparent 32%),
@@ -734,12 +735,14 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 
 /* ---------- 页面工具：缩放 + 点击/板书 + 笔迹 ---------- */
 .board-layer {
-  position: fixed;
+  position: absolute;      /* 覆盖整个文档，随页面滚动，笔迹与背景内容保持相对静止 */
   inset: 0;
   z-index: 150;            /* 高于动画弹层(100)与 toast(200 之下)，覆盖整页可书写 */
   background: transparent;
 }
 .board-layer[hidden] { display: none; }
+/* 点击模式：板书图层保持可见（笔迹不消失），但不接管指针事件。 */
+.board-layer.board-passive, .board-layer.board-passive .board-canvas { pointer-events: none; }
 .board-canvas {
   display: block;
   width: 100%;
