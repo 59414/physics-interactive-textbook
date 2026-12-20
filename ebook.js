@@ -59,8 +59,10 @@
           text: "线速度描述沿圆弧运动的快慢，角速度描述半径转动的快慢，二者由半径联系。",
           formula: "v = Δs/Δt　v = ωr　T = 2π/ω",
           spots: [
-            { page: 28, x: 63, y: 25, w: 25, h: 20, demo: "circular", label: "自行车大、小齿轮的运动比较" },
-            { page: 28, x: 70, y: 58, w: 18, h: 14, demo: "circular", label: "图6.1-1 曲线运动的线速度" }
+            { page: 28, x: 63, y: 25, w: 25, h: 20, demo: "ch6-circular", label: "自行车大、小齿轮的运动比较" },
+            { page: 28, x: 70, y: 58, w: 18, h: 14, demo: "ch6-linear-velocity", label: "图6.1-1 曲线运动的线速度" },
+            { page: 29, x: 12, y: 60, w: 24, h: 20, demo: "ch6-angular-velocity", label: "图6.1-3 曲线运动的角速度" },
+            { page: 30, x: 62, y: 6, w: 26, h: 15, demo: "ch6-circular", label: "图6.1-4 旋转木马：周期与转速" }
           ]
         },
         {

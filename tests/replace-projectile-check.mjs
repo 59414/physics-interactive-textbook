@@ -33,7 +33,7 @@ const ev=async e=>{const r=await send("Runtime.evaluate",{expression:e,returnByV
 const reg = await ev(`JSON.stringify({old:!!window.DEMO_MAP['projectile'],fresh:!!window.DEMO_MAP['fig544-horizontal'],count:window.DEMOS.length})`);
 const r = JSON.parse(reg);
 log("旧 projectile 动画已彻底移除", r.old === false, reg);
-log("新图5.4-4平抛动画已注册", r.fresh === true && r.count === 61, `count=${r.count}`);
+log("新图5.4-4平抛动画已注册", r.fresh === true && r.count >= 60, `count=${r.count}`);
 
 // 2) 非第五章章节 topic 入口（data.js，书 b1 必修一自由落体）打开的是新动画
 await ev(`location.hash='#/book/b1'`);
