@@ -206,21 +206,22 @@ async function main() {
     !o.layerHidden && o.passive && o.pointerEvents === "none" && o.clickActive && o.pixels === pixelsBefore,
     JSON.stringify(o) + ` · before=${pixelsBefore}`);
 
-  // 10. 红→紫渐变取色滑动条 + 独立白色按钮
+  // 10. 七色光渐变取色滑动条 + 独立白色按钮
   s = await evalJs(`(function(){
     const r=document.getElementById('penColorRange'), w=document.querySelector('[data-pen-color="#ffffff"]');
     const bg=getComputedStyle(r).backgroundImage;
     const out=[];
-    [0,32,65,100].forEach(function(v){ r.value=v; r.dispatchEvent(new Event('input',{bubbles:true}));
+    [0,17,33,50,67,83,100].forEach(function(v){ r.value=v; r.dispatchEvent(new Event('input',{bubbles:true}));
       out.push(r.style.getPropertyValue('--c').trim()); });
     w.click();
     const white=r.style.getPropertyValue('--c').trim();
     return JSON.stringify({hasRange:!!r, hasWhite:!!w, gradient:bg.indexOf('gradient')>=0, ramp:out, white:white});
   })()`);
   o = JSON.parse(s);
-  log("红→紫渐变滑动条取色 + 白色按钮",
+  log("七色光渐变滑动条取色 + 白色按钮",
     o.hasRange && o.hasWhite && o.gradient &&
-    o.ramp[0]==='#e53935' && o.ramp[1]==='#f0328b' && o.ramp[2]==='#8e24aa' && o.ramp[3]==='#5b2caf' &&
+    o.ramp[0]==='#e53935' && o.ramp[1]==='#fb8c00' && o.ramp[2]==='#fdd835' && o.ramp[3]==='#43a047' &&
+    o.ramp[4]==='#1e88e5' && o.ramp[5]==='#3949ab' && o.ramp[6]==='#8e24aa' &&
     o.white==='#ffffff', JSON.stringify(o));
 
   // 11. 不持久化：无 localStorage 笔迹键

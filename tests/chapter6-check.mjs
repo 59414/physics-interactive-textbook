@@ -63,6 +63,6 @@ assert(page28 > 0 && page29 > page28, "ebook: 热点按 28→29 页递进分布"
 // 6) 脚本版本号已刷新
 const html = read("index.html");
 assert(!html.includes("20261217g"), "index.html: 旧版本号已清除");
-assert(/chapter6-demo\.js\?v=20261220[abcdefg]/.test(html), "index.html: 第六章脚本版本已更新");
+assert(/chapter6-demo\.js\?v=20261221a/.test(html), "index.html: 第六章脚本版本已更新");
 
 console.log("\nALL CHAPTER6 CHECKS PASSED");

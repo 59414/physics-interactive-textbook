@@ -572,12 +572,15 @@
       if (btnErase) btnErase.classList.toggle("active", on);
     }
 
-    // 红→紫渐变色标：与 CSS 轨道一致，滑动位置按比例在相邻停靠点间插值。
+    // 七色光色标：红→橙→黄→绿→蓝→靛→紫，与 CSS 轨道一致，滑动位置按比例在相邻停靠点间插值。
     var RAMP = [
-      { t: 0,    c: [229, 57, 53] },   // 红 #e53935
-      { t: 32,   c: [240, 50, 139] },  // 品红 #f0328b
-      { t: 65,   c: [142, 36, 170] },  // 紫 #8e24aa
-      { t: 100,  c: [91, 44, 175] }    // 深紫 #5b2caf
+      { t: 0,   c: [229, 57, 53] },   // 红 #e53935
+      { t: 17,  c: [251, 140, 0] },   // 橙 #fb8c00
+      { t: 33,  c: [253, 216, 53] },  // 黄 #fdd835
+      { t: 50,  c: [67, 160, 71] },   // 绿 #43a047
+      { t: 67,  c: [30, 136, 229] },  // 蓝 #1e88e5
+      { t: 83,  c: [57, 73, 171] },   // 靛 #3949ab
+      { t: 100, c: [142, 36, 170] }   // 紫 #8e24aa
     ];
     function rampColor(v) {
       var x = Math.max(0, Math.min(100, Number(v)));
@@ -591,7 +594,7 @@
           return "#" + [r, g, bl].map(function (n) { return ("0" + n.toString(16)).slice(-2); }).join("");
         }
       }
-      return "#5b2caf";
+      return "#8e24aa";
     }
     var colorRange = document.getElementById("penColorRange");
     function syncThumb() {

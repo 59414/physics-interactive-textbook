@@ -844,7 +844,7 @@ body.board-mode.lab-open .lab-dialog > *:not(.lab-board-layer) { pointer-events:
 .pt-color.active { box-shadow: 0 0 0 2px var(--accent); }
 /* 白色按钮：白底在浅色工具面板上用深色描边保证可见 */
 .pt-color-white { background: #fff; box-shadow: 0 0 0 1px var(--ink-soft); }
-/* 红→紫渐变取色滑动条 */
+/* 七色光渐变取色滑动条：红→橙→黄→绿→蓝→靛→紫 */
 .pt-color-range {
   -webkit-appearance: none;
   appearance: none;
@@ -853,7 +853,7 @@ body.board-mode.lab-open .lab-dialog > *:not(.lab-board-layer) { pointer-events:
   border-radius: 999px;
   border: 2px solid #fff;
   box-shadow: 0 0 0 1px var(--line);
-  background: linear-gradient(to right, #e53935 0%, #f0328b 32%, #8e24aa 65%, #5b2caf 100%);
+  background: linear-gradient(to right, #e53935 0%, #fb8c00 17%, #fdd835 33%, #43a047 50%, #1e88e5 67%, #3949ab 83%, #8e24aa 100%);
   cursor: pointer;
   padding: 0;
   margin: 0;
