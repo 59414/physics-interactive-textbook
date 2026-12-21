@@ -21,6 +21,14 @@
 
   function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
   function fix(v, n) { return Number(v).toFixed(n === undefined ? 2 : n); }
+  // 课堂模式：字号由 app.js 的 ctx 代理放大约 1.8 倍，面板行距/内边距需同步放大，
+  // 否则读数会重叠。vm 测试环境无 document，回退为 1（标准模式）。
+  function classroomK() {
+    try {
+      return (typeof document !== "undefined" && document.body &&
+        document.body.classList && document.body.classList.contains("classroom-mode")) ? 1.7 : 1;
+    } catch (e) { return 1; }
+  }
 
   function bg(ctx, w, h) {
     ctx.fillStyle = COLOR.bg;
@@ -214,9 +222,9 @@
       var m = model(p);
       var leftW = Math.max(360, w * 0.62);
       var cx = leftW * 0.5, cy = h * 0.54;
-      var maxR = Math.max(m.r1, m.r2);
-      var scale = Math.min((w * 0.24) / maxR, (h * 0.24) / maxR);
-      scale = clamp(scale, 12, 92);
+      // 固定像素/米比例：圆的大小真实随半径 r 变化（不再随 r 反比抵消）。
+      // 大半径时圆会挤占其它空间，这是刻意的——保证"半径多大、圆就多大"的直观映射。
+      var scale = Math.min(w, h) * 0.075;
       var R1 = m.r1 * scale, R2 = m.r2 * scale;
       var vScale = 62 / Math.max(m.v1, m.v2, 0.1);
 
@@ -253,10 +261,9 @@
         txt(ctx, "同一转轴", cx, cy + 24, COLOR.dim, 12, "center");
       }
 
-      // 右侧读数与验证面板
-      var px = leftW + 16, py = 66, pw = w - px - 16, ph = h - py - 92;
-      panel(ctx, px, py, pw, ph);
-      txt(ctx, "读数与验证", px + 16, py + 24, COLOR.text, 14);
+      // 右侧读数与验证面板：高度贴合内容，避免大片空白占据画布。
+      var k = classroomK();
+      var px = leftW + 16, py = 66, pw = w - px - 16;
       var lines;
       if (m.rel === "belt") {
         lines = [
@@ -277,13 +284,18 @@
           ["v₁/v₂ = r₁/r₂", fix(m.v1 / m.v2, 3), COLOR.v]
         ];
       }
-      var ly = py + 58;
+      var rowH = 30 * k, pad = 16 * k;
+      // 面板高度 = 标题区 + 数据行 + 底部公式区，贴合内容而非占满画布；课堂模式整体放大。
+      var ph = 44 * k + lines.length * rowH + 34 * k;
+      panel(ctx, px, py, pw, ph);
+      txt(ctx, "读数与验证", px + pad, py + 22 * k, COLOR.text, 14);
+      var ly = py + 54 * k;
       for (var i = 0; i < lines.length; i++) {
-        txt(ctx, lines[i][0], px + 16, ly, COLOR.dim, 12);
-        txt(ctx, lines[i][1], px + pw - 16, ly, lines[i][2], 13, "right");
-        ly += 34;
+        txt(ctx, lines[i][0], px + pad, ly, COLOR.dim, 12);
+        txt(ctx, lines[i][1], px + pw - pad, ly, lines[i][2], 13, "right");
+        ly += rowH;
       }
-      txt(ctx, "v = ωr", px + pw / 2, py + ph - 30, COLOR.omega, 16, "center");
+      txt(ctx, "v = ωr", px + pw / 2, py + ph - 18 * k, COLOR.omega, 16, "center");
 
       // 底部结论条
       var concl = m.rel === "belt"
@@ -359,7 +371,8 @@
       var v = p.r * p.omega;
       var leftW = Math.max(360, w * 0.62);
       var cx = leftW * 0.5, cy = h * 0.54;
-      var scale = clamp(Math.min((leftW * 0.27) / p.r, (h * 0.27) / p.r), 14, 92);
+      // 固定像素/米比例：圆随半径真实变大，挤占其它空间也在所不惜。
+      var scale = Math.min(leftW, h) * 0.085;
       var R = p.r * scale;
       var thA = (p.omega * t) % (2 * PI);
       var thB = thA + dth;
@@ -400,9 +413,8 @@
       }
       txt(ctx, "Δs", cx + (R + 14) * Math.cos((thA + thB) / 2), cy + (R + 14) * Math.sin((thA + thB) / 2), COLOR.big, 12);
 
-      var px = leftW + 16, py = 60, pw = w - px - 16, ph = h - py - 84;
-      panel(ctx, px, py, pw, ph);
-      txt(ctx, "读数与验证", px + 16, py + 24, COLOR.text, 14);
+      var k = classroomK();
+      var px = leftW + 16, py = 60, pw = w - px - 16;
       var ds = p.r * dth, chord = 2 * p.r * Math.sin(dth / 2);
       var lines = [
         ["Δt", fix(dt, 3) + " s", COLOR.big],
@@ -412,13 +424,17 @@
         ["Δs/Δt", fix(ds / dt, 2) + " m/s", COLOR.v],
         ["v = ωr", fix(v, 2) + " m/s", COLOR.v]
       ];
-      var ly = py + 56;
+      var rowH = 30 * k, pad = 16 * k;
+      var ph = 44 * k + lines.length * rowH + 34 * k;
+      panel(ctx, px, py, pw, ph);
+      txt(ctx, "读数与验证", px + pad, py + 22 * k, COLOR.text, 14);
+      var ly = py + 54 * k;
       for (var i = 0; i < lines.length; i++) {
-        txt(ctx, lines[i][0], px + 16, ly, COLOR.dim, 12);
-        txt(ctx, lines[i][1], px + pw - 16, ly, lines[i][2], 13, "right");
-        ly += 32;
+        txt(ctx, lines[i][0], px + pad, ly, COLOR.dim, 12);
+        txt(ctx, lines[i][1], px + pw - pad, ly, lines[i][2], 13, "right");
+        ly += rowH;
       }
-      txt(ctx, "v = Δs/Δt（Δt→0）", px + pw / 2, py + ph - 26, COLOR.v, 14, "center");
+      txt(ctx, "v = Δs/Δt（Δt→0）", px + pw / 2, py + ph - 18 * k, COLOR.v, 14, "center");
 
       var concl = limitLin
         ? "Δt→0：弦与弧重合，割线方向→切线方向 → 线速度沿切线"
@@ -478,7 +494,8 @@
       var dth = p.omega * p.dt;
       var leftW = Math.max(360, w * 0.62);
       var cx = leftW * 0.5, cy = h * 0.54;
-      var scale = clamp(Math.min((leftW * 0.27) / p.r, (h * 0.27) / p.r), 14, 92);
+      // 固定像素/米比例：圆随半径真实变大，挤占其它空间也在所不惜。
+      var scale = Math.min(leftW, h) * 0.085;
       var R = p.r * scale;
       var thA = (p.omega * t) % (2 * PI);
       var thB = thA + dth;
@@ -517,9 +534,8 @@
       }
       txt(ctx, "Δs=" + fix(p.r * dth, 2) + "m", cx + (R + 16) * Math.cos((thA + thB) / 2), cy + (R + 16) * Math.sin((thA + thB) / 2), COLOR.v, 12);
 
-      var px = leftW + 16, py = 60, pw = w - px - 16, ph = h - py - 84;
-      panel(ctx, px, py, pw, ph);
-      txt(ctx, "读数与验证", px + 16, py + 24, COLOR.text, 14);
+      var k = classroomK();
+      var px = leftW + 16, py = 60, pw = w - px - 16;
       var lines = [
         ["Δt", fix(p.dt, 2) + " s", COLOR.big],
         ["Δθ = ωΔt", fix(dth, 3) + " rad", COLOR.omega],
@@ -528,13 +544,17 @@
         ["v = ωr", fix(p.r * p.omega, 2) + " m/s", COLOR.v],
         ["周期 T = 2π/ω", fix(2 * PI / p.omega, 2) + " s", COLOR.dim]
       ];
-      var ly = py + 56;
+      var rowH = 30 * k, pad = 16 * k;
+      var ph = 44 * k + lines.length * rowH + 34 * k;
+      panel(ctx, px, py, pw, ph);
+      txt(ctx, "读数与验证", px + pad, py + 22 * k, COLOR.text, 14);
+      var ly = py + 54 * k;
       for (var i = 0; i < lines.length; i++) {
-        txt(ctx, lines[i][0], px + 16, ly, COLOR.dim, 12);
-        txt(ctx, lines[i][1], px + pw - 16, ly, lines[i][2], 13, "right");
-        ly += 32;
+        txt(ctx, lines[i][0], px + pad, ly, COLOR.dim, 12);
+        txt(ctx, lines[i][1], px + pw - pad, ly, lines[i][2], 13, "right");
+        ly += rowH;
       }
-      txt(ctx, "v = ωr", px + pw / 2, py + ph - 26, COLOR.v, 15, "center");
+      txt(ctx, "v = ωr", px + pw / 2, py + ph - 18 * k, COLOR.v, 15, "center");
 
       txt(ctx, "ω 描述半径转动快慢：Δt 内扫过 Δθ=ωΔt，弧长 Δs=rΔθ，故 v=ωr", 16, h - 46, COLOR.ok, 12, "left");
       txt(ctx, "蓝:OA初　橙:OB末　绿:弧Δs　紫扇形:扫角Δθ　" + (showChord ? "紫虚线:弦AB" : "点按钮看弦长"), 16, h - 22, COLOR.dim, 11, "left");
