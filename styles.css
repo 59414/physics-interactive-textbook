@@ -891,10 +891,41 @@ body.board-mode.lab-open .lab-dialog > *:not(.lab-board-layer) { pointer-events:
   border-color: var(--warm);
   color: #fff;
 }
+.pt-history { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
+.pt-history:hover { color: #fff; background: var(--accent); border-color: var(--accent); }
 .pt-clear { color: var(--warm); border-color: color-mix(in srgb, var(--warm) 45%, var(--line)); }
 .pt-clear:hover { color: #fff; background: var(--warm); border-color: var(--warm); }
+.pt-save { color: var(--green); border-color: color-mix(in srgb, var(--green) 45%, var(--line)); }
+.pt-save:hover { color: #fff; background: var(--green); border-color: var(--green); }
+.pt-del { color: var(--ink-soft); }
+.pt-del:hover { color: var(--warm); border-color: var(--warm); }
 
 @media (max-width: 640px) {
   .page-tools { right: 12px; bottom: 12px; gap: 6px; }
   .pt-mode { padding: 6px 12px; }
 }
+
+/* ---------- 课堂模式：投影/后排观看时放大读数与讲解 ----------
+   仅作用于演示动画弹窗；默认关闭，近距离使用字号不变。 */
+.tool-btn#classroomBtn.active {
+  background: #2f9e8f;
+  border-color: #2f9e8f;
+  color: #fff;
+}
+.classroom-mode .lab-console { flex-basis: 400px; width: 400px; }
+.classroom-mode .console-head h3 { font-size: 24px; }
+.classroom-mode .console-head p { font-size: 16px; }
+.classroom-mode .console-icon { font-size: 32px; }
+.classroom-mode .console-panel h4 { font-size: 17px; }
+.classroom-mode .param-row label { font-size: 18px; }
+.classroom-mode .param-row .param-input { font-size: 20px; padding: 8px 10px; }
+.classroom-mode .param-row .unit { font-size: 16px; }
+.classroom-mode .metric { padding: 12px 14px; }
+.classroom-mode .metric .m-label { font-size: 18px; }
+.classroom-mode .metric .m-value { font-size: 30px; }
+.classroom-mode .metric .m-value small { font-size: 17px; }
+.classroom-mode .lab-notes { font-size: 20px; line-height: 1.7; }
+.classroom-mode .note-title { font-size: 22px; }
+.classroom-mode .lab-descbar { font-size: 20px; }
+.classroom-mode .stage-toolbar { font-size: 15px; background: #0c141c; }
+.classroom-mode .tool-btn { font-size: 15px; padding: 6px 16px; }

@@ -18,6 +18,70 @@
   var labNotes = document.getElementById("labNotes");
   var toastEl = document.getElementById("toast");
 
+  /* ---------- 通用锚点捕获层 ----------
+     不改动任何一个 demo：用 Proxy 包裹 ctx，在 demo.draw 执行期间拦截
+     arc() 调用，把"小球/质点圆心"记录为候选锚点（半径 3~14px 的小圆，
+     自动排除大圆轨迹与光晕）。帧末按半径升序去重，换算成客户端坐标写入
+     window.__BOARD_ANCHORS__，供板书层落笔磁吸。全站动画一次覆盖。 */
+  var anchorCapture = null;
+  var anchorDrawW = 1, anchorDrawH = 1;
+  var boundFns = Object.create(null);
+  /* 课堂模式：后排观看时放大画布内标注与矢量线宽。
+     同样通过通用代理拦截 font / lineWidth 的赋值，零改任何一个 demo；
+     arc 半径保持原值，故锚点磁吸判定不受影响。 */
+  var CLASSROOM_FONT_SCALE = 1.8;
+  var CLASSROOM_LINE_SCALE = 1.5;
+  window.__CLASSROOM_SPECS__ = { font: CLASSROOM_FONT_SCALE, line: CLASSROOM_LINE_SCALE };
+  var ctxProxy = new Proxy(ctx, {
+    get: function (target, prop) {
+      if (prop === "arc") {
+        return function (x, y, r) {
+          if (anchorCapture && typeof r === "number" && r >= 3 && r <= 14) {
+            anchorCapture.push({ x: x, y: y, r: r });
+          }
+          return target.arc.apply(target, arguments);
+        };
+      }
+      var v = target[prop];
+      if (typeof v === "function") {
+        if (!boundFns[prop]) boundFns[prop] = v.bind(target);
+        return boundFns[prop];
+      }
+      return v;
+    },
+    set: function (target, prop, val) {
+      if (state.classroomMode && prop === "font" && typeof val === "string") {
+        // 只放大 px 数值，保留 weight / family；避免重复放大（用正则一次替换每个 px 数字）。
+        val = val.replace(/(\d+(?:\.\d+)?)px/g, function (m, n) {
+          return (parseFloat(n) * CLASSROOM_FONT_SCALE).toFixed(1) + "px";
+        });
+      } else if (state.classroomMode && prop === "lineWidth" && typeof val === "number") {
+        val = val * CLASSROOM_LINE_SCALE;
+      }
+      target[prop] = val;
+      return true;
+    }
+  });
+
+  function publishAnchors() {
+    if (!anchorCapture) { window.__BOARD_ANCHORS__ = []; return; }
+    var cand = anchorCapture.slice().sort(function (a, b) { return a.r - b.r; });
+    var keep = [];
+    for (var i = 0; i < cand.length; i++) {
+      var near = false;
+      for (var j = 0; j < keep.length; j++) {
+        if (Math.hypot(cand[i].x - keep[j].x, cand[i].y - keep[j].y) < 14) { near = true; break; }
+      }
+      if (!near) keep.push(cand[i]);
+    }
+    var r = canvas.getBoundingClientRect();
+    var sx = r.width / anchorDrawW, sy = r.height / anchorDrawH;
+    window.__BOARD_ANCHORS__ = keep.map(function (a) {
+      return { x: r.left + a.x * sx, y: r.top + a.y * sy, r: a.r };
+    });
+    anchorCapture = null;
+  }
+
   var state = {
     bookId: null,
     chapterIndex: null,
@@ -29,8 +93,11 @@
     lastTs: 0,
     lastMetricUpdate: 0,
     raf: 0,
-    toastTimer: 0
+    toastTimer: 0,
+    classroomMode: false
   };
+  try { state.classroomMode = localStorage.getItem("pt_classroom") === "1"; } catch (e) {}
+  document.body.classList.toggle("classroom-mode", state.classroomMode);
 
   function findBook(id) {
     for (var i = 0; i < BOOKS.length; i++) if (BOOKS[i].id === id) return BOOKS[i];
@@ -275,6 +342,10 @@
       var hasNext = current < section.end || si < chapterData.sections.length - 1 || ci < data.length - 1;
       document.getElementById("prevPage").disabled = !hasPrev;
       document.getElementById("nextPage").disabled = !hasNext;
+      // 通知板书模块切换当前页：电子书每页独立笔迹。
+      var pageKey = book.id + "/" + ci + "/" + current;
+      window.__EBOOK_PAGE__ = { key: pageKey, page: current };
+      try { window.dispatchEvent(new CustomEvent("pt-page-change", { detail: window.__EBOOK_PAGE__ })); } catch (err) {}
     }
 
     function syncPageHash() {
@@ -338,9 +409,14 @@
           "<li>图5.4-5 斜抛：运动中可实时改变抛射角 θ、地面倾角 φ 与抛出高度 h，观察合速度、分速度、轨迹与分位移。</li>" +
           "<li>斜抛中当地面倾斜（φ≠0）时，底部工具栏会弹出「改用斜面分解」按钮，点击后速度、加速度、位移改按沿斜面 s∥ 与垂直斜面 n⊥ 两个方向分解。</li>" +
           "<li>右下角工具栏可将整页缩放至 100%—200%，点击 − / ＋ 调节；放大后按住空白处拖动即可上下左右任意移动，横向、纵向都能查看（也可用双指滑动或滚动条）。</li>" +
-          "<li>工具栏的“点击 / 板书”可切换模式：板书模式把页面当草稿纸，可任意书写，并支持细 / 中 / 粗三档笔迹、红→紫渐变滑动取色与独立白色按钮、局部擦除与一键清空；切回点击模式后笔迹仍保留，退出页面后笔迹不保存。</li>" +
-          "<li>电子书页面与演示动画各有一份独立板书：在动画里写的笔迹不会出现在电子书上，反之亦然；两份板书都可书写、擦除、清空，切回电子书再进入动画时笔迹原样保留，退出页面后不保存。</li>" +
+          "<li>工具栏的“点击 / 板书”可切换模式：板书模式把页面当草稿纸，可任意书写，并支持细 / 中 / 粗三档笔迹、红→紫渐变滑动取色与独立白色按钮、局部擦除与一键清空；切回点击模式后笔迹仍保留。</li>" +
+          "<li>批注磁吸：在动画板书里落笔时，笔尖靠近运动小球或矢量端点会自动吸附到该点，让箭头、标注精确落在物理对象上（电子书板书不做磁吸）。</li>" +
+          "<li>草稿保存：默认不自动保存，退出页面后未保存的笔迹会清空。点“保存草稿”可把当前板书存到本机，下次进入同一演示（或电子书）自动恢复；“删本机草稿”只删存档、不动当前笔迹。电子书与每个动画各有独立存档，互不覆盖。</li>" +
+          "<li>电子书页面与演示动画各有一份独立板书：在动画里写的笔迹不会出现在电子书上，反之亦然；两份板书都可书写、擦除、清空，切回电子书再进入动画时笔迹原样保留。</li>" +
+          "<li>电子书板书按页独立：每一页有各自的笔迹与撤销历史，翻页后当前页笔迹才会显示，翻回来原样恢复，不同页之间互不串显；草稿也按页分别存到本机。</li>" +
+          "<li>动画板书按演示独立：每个演示动画有各自的笔迹与撤销历史，切换动画时当前动画笔迹归档、新动画显示为干净板书，切回时原样恢复，不同动画之间互不串显；草稿也按演示分别存到本机。</li>" +
           "<li>板书时仍可滑动查看页面：鼠标滚轮、双指滑动或拖动滚动条均可滚动，笔迹会与页面内容一起移动，保持相对位置不变。</li>" +
+          "<li>课堂模式：演示动画工具栏的“课堂模式”按钮可一键放大画布内文字、矢量标注、右侧读数与讲解（约 1.5—1.8 倍），方便教室后排观看；再点一次恢复标准字号。偏好会被记住，仅影响演示动画，不影响电子书页面。</li>" +
         "</ol>" +
         "<h3>快捷键</h3><ul>" +
           "<li><kbd>Space</kbd> 播放 / 暂停（动画打开时）</li>" +
@@ -491,7 +567,16 @@
     if (state.playing) state.t += dt * state.speed;
     var demo = DEMO_MAP[state.demoId];
     var rect = stage.getBoundingClientRect();
-    demo.draw(ctx, rect.width, rect.height, state.params, state.t);
+    anchorDrawW = rect.width || 1;
+    anchorDrawH = rect.height || 1;
+    anchorCapture = [];
+    try {
+      demo.draw(ctxProxy, rect.width, rect.height, state.params, state.t);
+    } catch (err) {
+      anchorCapture = null;
+      if (window.console && console.error) console.error("demo.draw:", err);
+    }
+    publishAnchors();
     if (ts - state.lastMetricUpdate > 90) {
       updateMetrics(demo);
       state.lastMetricUpdate = ts;
@@ -503,6 +588,7 @@
     var demo = DEMO_MAP[demoId];
     if (!demo) { toast("该实验动画尚未接入"); return; }
     state.demoId = demoId;
+    modal.dataset.demoId = demoId; // 供板书草稿按演示区分存档 key
     state.params = {};
     demo.params.forEach(function (p) { state.params[p.key] = p.value; });
     state.t = 0;
@@ -519,6 +605,8 @@
     updateMetrics(demo);
     modal.hidden = false;
     document.body.style.overflow = "hidden";
+    // 通知板书模块切换当前动画：每个 demo 一份独立笔迹（含弹窗已开时直接切换的路径）。
+    try { window.dispatchEvent(new CustomEvent("pt-demo-change", { detail: { key: demoId } })); } catch (err) {}
     requestAnimationFrame(function () {
       resizeCanvas();
       cancelAnimationFrame(state.raf);
@@ -550,6 +638,21 @@
 
   function togglePlay() { setPlaying(!state.playing); }
 
+  function toggleClassroom() {
+    state.classroomMode = !state.classroomMode;
+    document.body.classList.toggle("classroom-mode", state.classroomMode);
+    try { localStorage.setItem("pt_classroom", state.classroomMode ? "1" : "0"); } catch (e) {}
+    var btn = document.getElementById("classroomBtn");
+    if (btn) {
+      btn.classList.toggle("active", state.classroomMode);
+      btn.setAttribute("aria-pressed", state.classroomMode ? "true" : "false");
+      btn.textContent = state.classroomMode ? "● 课堂模式" : "○ 课堂模式";
+    }
+    // 通知板书层同步重绘：笔迹宽度随课堂模式放大/复原。
+    try { window.dispatchEvent(new CustomEvent("pt-classroom-change")); } catch (e) {}
+    toast(state.classroomMode ? "课堂模式：文字与标注已放大，方便后排观看" : "已恢复标准字号");
+  }
+
   /* ---------- 事件绑定 ---------- */
   window.addEventListener("hashchange", render);
 
@@ -560,6 +663,13 @@
     if (e.target.getAttribute("data-close")) closeLab();
   });
   document.getElementById("playBtn").addEventListener("click", togglePlay);
+  var classroomBtn = document.getElementById("classroomBtn");
+  if (classroomBtn) {
+    classroomBtn.addEventListener("click", toggleClassroom);
+    classroomBtn.classList.toggle("active", state.classroomMode);
+    classroomBtn.setAttribute("aria-pressed", state.classroomMode ? "true" : "false");
+    classroomBtn.textContent = state.classroomMode ? "● 课堂模式" : "○ 课堂模式";
+  }
   document.getElementById("resetBtn").addEventListener("click", function () {
     state.t = 0;
     if (state.demoId) {

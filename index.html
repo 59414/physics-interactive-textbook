@@ -10,7 +10,7 @@
   <meta http-equiv="Expires" content="0" />
   <title>活页物理 · 高中物理互动教材</title>
   <script async src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-analytics@latest/lib/analytics.global.js"></script>
-  <link rel="stylesheet" href="styles.css?v=20261220a" />
+  <link rel="stylesheet" href="styles.css?v=20261220g" />
 </head>
 <body>
   <header class="site-header">
@@ -58,6 +58,7 @@
           <div class="stage-toolbar">
             <button class="tool-btn" id="playBtn" type="button">⏸ 暂停</button>
             <button class="tool-btn" id="resetBtn" type="button">↺ 重置</button>
+            <button class="tool-btn" id="classroomBtn" type="button" aria-pressed="false" title="放大文字与标注，方便教室后排观看">○ 课堂模式</button>
             <span id="extraTools" class="extra-tools"></span>
             <label class="speed-control">速度
               <input id="speedRange" type="range" min="0.2" max="2" step="0.1" value="1" />
@@ -119,23 +120,29 @@
         <button class="pt-width active" type="button" data-pen-width="4">中</button>
         <button class="pt-width" type="button" data-pen-width="9">粗</button>
         <button class="pt-erase" id="boardErase" type="button" title="擦除任意位置的笔迹">擦除</button>
-        <button class="pt-btn pt-clear" id="boardClear" type="button" title="清空笔迹">清空</button>
+        <button class="pt-btn pt-history" id="boardUndo" type="button" title="撤销上一笔（Ctrl+Z）">↶ 撤销</button>
+        <button class="pt-btn pt-history" id="boardRedo" type="button" title="重做（Ctrl+Y）">↷ 重做</button>
+        <button class="pt-btn pt-clear" id="boardClear" type="button" title="清空笔迹（可撤销）">清空</button>
+      </div>
+      <div class="pt-row">
+        <button class="pt-btn pt-save" id="boardSave" type="button" title="把当前板书存到本机，下次进入自动恢复">保存草稿</button>
+        <button class="pt-btn pt-del" id="boardDelete" type="button" title="删除本机保存的草稿（当前笔迹保留）">删本机草稿</button>
       </div>
     </div>
   </div>
 
-  <script src="data.js?v=20261220a"></script>
-  <script src="demos.js?v=20261220a"></script>
-  <script src="replica-demos.js?v=20261220a"></script>
-  <script src="ch5-replica.js?v=20261220a"></script>
-  <script src="wax-demo.js?v=20261220a"></script>
-  <script src="fig532-demo.js?v=20261220a"></script>
-  <script src="fig533-demo.js?v=20261220a"></script>
-  <script src="fig544-demo.js?v=20261220a"></script>
-  <script src="oblique-demo.js?v=20261220a"></script>
-  <script src="chapter6-demo.js?v=20261220a"></script>
-  <script src="ebook.js?v=20261220a"></script>
-  <script src="app.js?v=20261220a"></script>
-  <script src="page-tools.js?v=20261220a"></script>
+  <script src="data.js?v=20261220g"></script>
+  <script src="demos.js?v=20261220g"></script>
+  <script src="replica-demos.js?v=20261220g"></script>
+  <script src="ch5-replica.js?v=20261220g"></script>
+  <script src="wax-demo.js?v=20261220g"></script>
+  <script src="fig532-demo.js?v=20261220g"></script>
+  <script src="fig533-demo.js?v=20261220g"></script>
+  <script src="fig544-demo.js?v=20261220g"></script>
+  <script src="oblique-demo.js?v=20261220g"></script>
+  <script src="chapter6-demo.js?v=20261220g"></script>
+  <script src="ebook.js?v=20261220g"></script>
+  <script src="app.js?v=20261220g"></script>
+  <script src="page-tools.js?v=20261220g"></script>
 </body>
 </html>
