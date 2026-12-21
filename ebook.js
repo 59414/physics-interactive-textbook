@@ -62,7 +62,8 @@
             { page: 28, x: 63, y: 25, w: 25, h: 20, demo: "ch6-circular", label: "自行车大、小齿轮的运动比较" },
             { page: 28, x: 70, y: 58, w: 18, h: 14, demo: "ch6-linear-velocity", label: "图6.1-1 曲线运动的线速度" },
             { page: 29, x: 12, y: 60, w: 24, h: 20, demo: "ch6-angular-velocity", label: "图6.1-3 曲线运动的角速度" },
-            { page: 30, x: 62, y: 6, w: 26, h: 15, demo: "ch6-circular", label: "图6.1-4 旋转木马：周期与转速" }
+            { page: 30, x: 62, y: 6, w: 26, h: 15, demo: "ch6-circular", label: "图6.1-4 旋转木马：周期与转速" },
+            { page: 30, x: 8, y: 4, w: 26, h: 11, video: "carousel-intro", demo: "ch6-angular-velocity", label: "真人引子：旋转木马上的内外圈" }
           ]
         },
         {

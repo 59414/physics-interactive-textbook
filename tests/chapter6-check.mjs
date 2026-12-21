@@ -117,9 +117,21 @@ const csmall = maxArcRadius(circ, { ...cbase, r1: 1, r2: 1 });
 const clarge = maxArcRadius(circ, { ...cbase, r1: 5, r2: 1 });
 assert(clarge > csmall * 2, "ch6-circular: 半径 r₁ 1→5 圆轮廓真实变大（" + Math.round(csmall) + "→" + Math.round(clarge) + "px）");
 
+// 6.8) 真人实景背景叠加层：素材存在、三 demo 均有开关、vm 环境安全降级
+assert(fs.existsSync(path.join(root, "media/carousel-photo.jpg")), "实景背景: media/carousel-photo.jpg 素材存在");
+for (const id of ["ch6-circular", "ch6-linear-velocity", "ch6-angular-velocity"]) {
+  const d = map[id];
+  const photoAct = (d.actions || []).find((a) => /实景背景/.test(evalOrLabel(a.label)));
+  assert(!!photoAct, id + ": 含实景背景开关按钮");
+  const before = photoAct.label();
+  photoAct.onClick();
+  assert(photoAct.label() !== before, id + ": 实景背景开关可切换（" + before + "→" + photoAct.label() + "）");
+}
+function evalOrLabel(v) { return typeof v === "function" ? v() : v; }
+
 // 7) 脚本版本号已刷新
 const html = read("index.html");
 assert(!html.includes("20261217g"), "index.html: 旧版本号已清除");
-assert(/chapter6-demo\.js\?v=20261221c/.test(html), "index.html: 第六章脚本版本已更新");
+assert(/chapter6-demo\.js\?v=20261221e/.test(html), "index.html: 第六章脚本版本已更新");
 
 console.log("\nALL CHAPTER6 CHECKS PASSED");

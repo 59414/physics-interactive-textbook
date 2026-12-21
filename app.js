@@ -327,16 +327,24 @@
         btn.addEventListener("click", function (e) {
           e.stopPropagation();
           var s = here[Number(btn.dataset.spot)];
-          openLab(s.demo, chapterData.title + " · " + s.label);
+          if (s.video) openVideo(s, chapterData.title + " · " + s.label);
+          else openLab(s.demo, chapterData.title + " · " + s.label);
         });
       });
       document.getElementById("hintList").innerHTML = here.length ?
-        here.map(function (s) {
-          return '<button class="hint-item" data-hint="' + s.demo + '" type="button"><span>▶</span>' +
-            '<span><strong>' + s.label + "</strong><small>打开可调参数动画：" + (window.DEMO_MAP[s.demo] ? window.DEMO_MAP[s.demo].title : s.demo) + "</small></span></button>";
+        here.map(function (s, i) {
+          var isVideo = !!s.video;
+          var sub = isVideo ? "真人视频引子：先看现象，再进动画验证" :
+            "打开可调参数动画：" + (window.DEMO_MAP[s.demo] ? window.DEMO_MAP[s.demo].title : s.demo);
+          return '<button class="hint-item" data-hint="' + (s.demo || "") + '" data-hintidx="' + i + '" type="button"><span>' + (isVideo ? "▣" : "▶") + "</span>" +
+            '<span><strong>' + s.label + "</strong><small>" + sub + "</small></span></button>";
         }).join("") : '<p class="empty-hint">本页没有标记的图片或实验，可翻到其他页查看。</p>';
-      document.getElementById("hintList").querySelectorAll("[data-hint]").forEach(function (btn) {
-        btn.addEventListener("click", function () { openLab(btn.dataset.hint, chapterData.title + " · " + section.title); });
+      document.getElementById("hintList").querySelectorAll("[data-hintidx]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          var s = here[Number(btn.dataset.hintidx)];
+          if (s.video) openVideo(s, chapterData.title + " · " + s.label);
+          else openLab(s.demo, chapterData.title + " · " + section.title);
+        });
       });
       var hasPrev = current > section.start || si > 0 || ci > 0;
       var hasNext = current < section.end || si < chapterData.sections.length - 1 || ci < data.length - 1;
@@ -584,6 +592,38 @@
     state.raf = requestAnimationFrame(loop);
   }
 
+  // 真人视频引子：独立于动画弹窗，避免干扰板书隔离与动画状态。
+  function openVideo(spot, label) {
+    var vmodal = document.getElementById("videoModal");
+    var video = document.getElementById("introVideo");
+    document.getElementById("videoTitle").textContent = spot.label || "生活中的圆周运动";
+    document.getElementById("videoChapter").textContent = label || "真人情境 · 引子";
+    if (spot.guide) document.getElementById("videoGuide").innerHTML = spot.guide;
+    var toBtn = document.getElementById("videoToDemo");
+    toBtn.dataset.demo = spot.demo || "";
+    toBtn.hidden = !spot.demo;
+    if (video) {
+      try { video.pause(); video.currentTime = 0; } catch (err) {}
+    }
+    vmodal.hidden = false;
+    document.body.classList.add("video-open");
+    document.body.style.overflow = "hidden";
+    if (video) {
+      var pr = video.play();
+      if (pr && typeof pr.catch === "function") pr.catch(function () {});
+    }
+  }
+
+  function closeVideo() {
+    var vmodal = document.getElementById("videoModal");
+    var video = document.getElementById("introVideo");
+    if (video) { try { video.pause(); } catch (err) {} }
+    vmodal.hidden = true;
+    document.body.classList.remove("video-open");
+    if (document.getElementById("labModal").hidden) document.body.style.overflow = "";
+    if (document.fullscreenElement) document.exitFullscreen().catch(function () {});
+  }
+
   function openLab(demoId, label) {
     var demo = DEMO_MAP[demoId];
     if (!demo) { toast("该实验动画尚未接入"); return; }
@@ -662,6 +702,25 @@
   modal.addEventListener("click", function (e) {
     if (e.target.getAttribute("data-close")) closeLab();
   });
+  var vmodalEl = document.getElementById("videoModal");
+  vmodalEl.addEventListener("click", function (e) {
+    if (e.target.getAttribute("data-vclose")) closeVideo();
+  });
+  document.getElementById("videoReplay").addEventListener("click", function () {
+    var video = document.getElementById("introVideo");
+    try { video.currentTime = 0; var pr = video.play(); if (pr && pr.catch) pr.catch(function () {}); } catch (err) {}
+  });
+  document.getElementById("videoToDemo").addEventListener("click", function () {
+    var demo = this.dataset.demo;
+    closeVideo();
+    if (demo) openLab(demo, "真人引子 · 交互动画验证");
+  });
+  document.getElementById("videoFullscreen").addEventListener("click", function () {
+    var stage = document.getElementById("videoStage");
+    if (document.fullscreenElement) document.exitFullscreen();
+    else if (stage.requestFullscreen) stage.requestFullscreen().catch(function () { toast("当前浏览器不支持全屏"); });
+    else toast("当前浏览器不支持全屏");
+  });
   document.getElementById("playBtn").addEventListener("click", togglePlay);
   var classroomBtn = document.getElementById("classroomBtn");
   if (classroomBtn) {
@@ -694,8 +753,12 @@
   function numSpeed(s) { return s.toFixed(1) + "×"; }
 
   document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape") {
+      if (!document.getElementById("videoModal").hidden) { closeVideo(); return; }
+      if (state.demoId) { closeLab(); return; }
+      return;
+    }
     if (!state.demoId) return;
-    if (e.key === "Escape") { closeLab(); return; }
     if (e.target && /INPUT|TEXTAREA/.test(e.target.tagName)) return;
     if (e.code === "Space") { e.preventDefault(); togglePlay(); }
     if (e.key === "r" || e.key === "R") state.t = 0;

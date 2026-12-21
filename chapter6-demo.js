@@ -30,6 +30,41 @@
     } catch (e) { return 1; }
   }
 
+  // ---------- 真人实景背景叠加层 ----------
+  // 把真人旋转木马俯拍照片作为半透明背景，物理圆盘/辐条/箭头叠加其上照常转动，
+  // 既有真实感又保留参数可调。默认开启，可用各动画工具栏的「实景背景」按钮切换。
+  // vm 测试环境无 document/Image 时安全降级：不加载、不绘制，物理模型表现不变。
+  var showPhoto = true;
+  var photoImg = null;
+  function ensurePhoto() {
+    if (photoImg || typeof Image === "undefined" || typeof document === "undefined") return;
+    try {
+      photoImg = new Image();
+      photoImg.src = "media/carousel-photo.jpg";
+    } catch (e) { photoImg = null; }
+  }
+  function photoBackdrop(ctx, cx, cy, leftW, h) {
+    if (!showPhoto) return;
+    ensurePhoto();
+    if (!photoImg || !photoImg.complete || !photoImg.naturalWidth) return;
+    ctx.save();
+    // 限制在左侧动画区，避免覆盖右侧读数面板。
+    ctx.beginPath(); ctx.rect(0, 0, leftW, h); ctx.clip();
+    ctx.globalAlpha = 0.38;
+    var ph = h * 0.8;
+    var pw = ph * photoImg.naturalWidth / photoImg.naturalHeight;
+    // 照片中心（旋转木马轴心）对齐动画圆心，圆盘叠加在实拍图上转动。
+    ctx.drawImage(photoImg, cx - pw / 2, cy - ph / 2, pw, ph);
+    ctx.restore();
+  }
+  function photoAction() {
+    return {
+      label: function () { return "实景背景：" + (showPhoto ? "开" : "关"); },
+      title: "点击切换真人旋转木马实景背景。开启时物理圆盘与箭头叠加在实拍图上转动，参数照常可调",
+      onClick: function () { showPhoto = !showPhoto; }
+    };
+  }
+
   function bg(ctx, w, h) {
     ctx.fillStyle = COLOR.bg;
     ctx.fillRect(0, 0, w, h);
@@ -213,7 +248,8 @@
         label: function () { return relMode === "belt" ? "切换到：同轴转动" : "切换到：链条传动（同缘）"; },
         title: "切换传动方式：同缘传动边缘线速度相等；同轴转动角速度相等",
         onClick: function () { relMode = relMode === "belt" ? "axis" : "belt"; }
-      }
+      },
+      photoAction()
     ],
     onReset: function () { relMode = "belt"; },
 
@@ -222,6 +258,7 @@
       var m = model(p);
       var leftW = Math.max(360, w * 0.62);
       var cx = leftW * 0.5, cy = h * 0.54;
+      photoBackdrop(ctx, cx, cy, leftW, h);
       // 固定像素/米比例：圆的大小真实随半径 r 变化（不再随 r 反比抵消）。
       // 大半径时圆会挤占其它空间，这是刻意的——保证"半径多大、圆就多大"的直观映射。
       var scale = Math.min(w, h) * 0.075;
@@ -361,7 +398,8 @@
         label: function () { return limitLin ? "停止 Δt→0 演示" : "Δt→0 极限演示"; },
         title: "让 Δt 在设定值与极小值间往复，观察弧长逼近弦长、割线方向逼近切线方向",
         onClick: function () { limitLin = !limitLin; }
-      }
+      },
+      photoAction()
     ],
     onReset: function () { limitLin = false; },
     draw: function (ctx, w, h, p, t) {
@@ -371,6 +409,7 @@
       var v = p.r * p.omega;
       var leftW = Math.max(360, w * 0.62);
       var cx = leftW * 0.5, cy = h * 0.54;
+      photoBackdrop(ctx, cx, cy, leftW, h);
       // 固定像素/米比例：圆随半径真实变大，挤占其它空间也在所不惜。
       var scale = Math.min(leftW, h) * 0.085;
       var R = p.r * scale;
@@ -486,7 +525,8 @@
         label: function () { return showChord ? "隐藏弦 AB" : "显示弦 AB 对比"; },
         title: "叠加弦 AB，与弧长 Δs 对比（Δθ 越小时二者越接近）",
         onClick: function () { showChord = !showChord; }
-      }
+      },
+      photoAction()
     ],
     onReset: function () { showChord = false; },
     draw: function (ctx, w, h, p, t) {
@@ -494,6 +534,7 @@
       var dth = p.omega * p.dt;
       var leftW = Math.max(360, w * 0.62);
       var cx = leftW * 0.5, cy = h * 0.54;
+      photoBackdrop(ctx, cx, cy, leftW, h);
       // 固定像素/米比例：圆随半径真实变大，挤占其它空间也在所不惜。
       var scale = Math.min(leftW, h) * 0.085;
       var R = p.r * scale;

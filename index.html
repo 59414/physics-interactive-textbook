@@ -10,7 +10,7 @@
   <meta http-equiv="Expires" content="0" />
   <title>活页物理 · 高中物理互动教材</title>
   <script async src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-analytics@latest/lib/analytics.global.js"></script>
-  <link rel="stylesheet" href="styles.css?v=20261221c" />
+  <link rel="stylesheet" href="styles.css?v=20261221e" />
 </head>
 <body>
   <header class="site-header">
@@ -91,6 +91,34 @@
     </section>
   </div>
 
+  <!-- 真人视频引子弹窗：独立于动画弹窗，播放生活情境片段，再一键进入对应动画 -->
+  <div class="modal-root" id="videoModal" hidden>
+    <div class="modal-backdrop" data-vclose="1"></div>
+    <section class="video-dialog" role="dialog" aria-modal="true" aria-label="真人视频引子">
+      <div class="video-head">
+        <div>
+          <span class="lab-chip" id="videoChapter">真人情境 · 引子</span>
+          <h2 id="videoTitle">生活中的圆周运动</h2>
+        </div>
+        <button class="icon-btn close-btn" data-vclose="1" type="button" title="关闭 (Esc)">×</button>
+      </div>
+      <div class="video-stage" id="videoStage">
+        <video id="introVideo" controls playsinline preload="metadata" poster="">
+          <source src="media/carousel-intro.mp4" type="video/mp4" />
+          你的浏览器不支持视频播放。
+        </video>
+        <button class="icon-btn video-fs" id="videoFullscreen" type="button" title="全屏播放">⛶</button>
+      </div>
+      <div class="video-guide" id="videoGuide">
+        <strong>带着问题看：</strong>内圈和外圈的孩子转一圈用的是同样长时间，谁的线速度更大？为什么外圈的人感觉"甩得更厉害"？
+      </div>
+      <div class="video-actions">
+        <button class="tool-btn primary" id="videoToDemo" type="button">▶ 打开交互动画，亲手验证</button>
+        <button class="tool-btn" id="videoReplay" type="button">↺ 重看一遍</button>
+      </div>
+    </section>
+  </div>
+
   <div class="toast" id="toast" hidden></div>
 
   <!-- 板书草稿层：覆盖电子书页面，仅在“板书”模式显示；与动画板书互不干扰 -->
@@ -131,18 +159,18 @@
     </div>
   </div>
 
-  <script src="data.js?v=20261221c"></script>
-  <script src="demos.js?v=20261221c"></script>
-  <script src="replica-demos.js?v=20261221c"></script>
-  <script src="ch5-replica.js?v=20261221c"></script>
-  <script src="wax-demo.js?v=20261221c"></script>
-  <script src="fig532-demo.js?v=20261221c"></script>
-  <script src="fig533-demo.js?v=20261221c"></script>
-  <script src="fig544-demo.js?v=20261221c"></script>
-  <script src="oblique-demo.js?v=20261221c"></script>
-  <script src="chapter6-demo.js?v=20261221c"></script>
-  <script src="ebook.js?v=20261221c"></script>
-  <script src="app.js?v=20261221c"></script>
-  <script src="page-tools.js?v=20261221c"></script>
+  <script src="data.js?v=20261221e"></script>
+  <script src="demos.js?v=20261221e"></script>
+  <script src="replica-demos.js?v=20261221e"></script>
+  <script src="ch5-replica.js?v=20261221e"></script>
+  <script src="wax-demo.js?v=20261221e"></script>
+  <script src="fig532-demo.js?v=20261221e"></script>
+  <script src="fig533-demo.js?v=20261221e"></script>
+  <script src="fig544-demo.js?v=20261221e"></script>
+  <script src="oblique-demo.js?v=20261221e"></script>
+  <script src="chapter6-demo.js?v=20261221e"></script>
+  <script src="ebook.js?v=20261221e"></script>
+  <script src="app.js?v=20261221e"></script>
+  <script src="page-tools.js?v=20261221e"></script>
 </body>
 </html>
